@@ -15,6 +15,14 @@ addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;},{passive:true});
 let lenis=null;
 if(!reduce&&window.Lenis){try{lenis=new Lenis({lerp:.09,wheelMultiplier:.95});}catch(e){lenis=null;}}
 window.__lenis=lenis;
+/* safety net: if a wheel/touchpad gesture doesn't move the page, fall back to native scrolling */
+(function(){if(!lenis)return;let b=null,t;
+  function native(){try{lenis.destroy();}catch(e){}lenis=window.__lenis=null;document.documentElement.classList.remove('lenis','lenis-smooth','lenis-stopped','lenis-scrolling');}
+  addEventListener('wheel',e=>{if(!lenis||e.ctrlKey||lenis.isStopped||Math.abs(e.deltaY)<Math.abs(e.deltaX))return;
+    if(!b)b={y:scrollY,d:0};b.d+=e.deltaY;clearTimeout(t);
+    t=setTimeout(()=>{const k=b;b=null;if(!lenis||lenis.isStopped)return;const max=document.documentElement.scrollHeight-innerHeight;
+      const room=k.d>0?scrollY<max-2:scrollY>2;if(Math.abs(k.d)>40&&room&&Math.abs(scrollY-k.y)<2)native();},420);},{passive:true});
+})();
 
 /* ---------- page transitions ---------- */
 const wipe=$('#wipe');
