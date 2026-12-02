@@ -498,13 +498,13 @@ body.hdr-light .nav a[aria-current="page"]{background:rgba(22,20,15,.08)}
 /* values accordion */
 .vals{display:flex;gap:12px;height:480px}
 .val{flex:1;min-width:0;position:relative;border-radius:24px;border:1px solid var(--rule-l);background:var(--paper);padding:26px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;cursor:pointer;transition:flex .8s var(--ease),background .5s,border-color .5s}
-.val:hover,.val.on{flex:3.2;background:var(--ink);border-color:var(--ink)}
+.val.on{flex:3.2;background:var(--ink);border-color:var(--ink)}
 .val .vn{font:200 64px/.9 var(--f-num);color:var(--gold-lo);transition:color .5s}
 .val h3{font:700 clamp(19px,1.6vw,24px)/1.15 var(--f-head);letter-spacing:-.025em;margin:0;color:var(--text-l);transition:color .5s}
 .val p{margin:12px 0 0;color:var(--muted-d);max-width:34ch;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .6s var(--ease)}
-.val:hover .vn,.val.on .vn{color:var(--gold)}
-.val:hover h3,.val.on h3{color:#f8f4ec}
-.val:hover p,.val.on p{opacity:1;transform:none;transition-delay:.2s}
+.val.on .vn{color:var(--gold)}
+.val.on h3{color:#f8f4ec}
+.val.on p{opacity:1;transform:none;transition-delay:.2s}
 @media (max-width:899px){.vals{flex-direction:column;height:auto}.val{flex:none!important;background:var(--ink);border-color:var(--ink);gap:28px}.val .vn{color:var(--gold)}.val h3{color:#f8f4ec}.val p{opacity:1;transform:none}}
 
 /* difference cards */

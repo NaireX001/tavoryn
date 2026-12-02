@@ -126,7 +126,7 @@ if(eco){const items=JSON.parse(eco.dataset.items);const svg=eco.querySelector('s
   if('IntersectionObserver' in window){new IntersectionObserver(es=>es.forEach(en=>eco.classList.toggle('live',en.isIntersecting)),{threshold:.3}).observe(eco);}else eco.classList.add('live');}
 
 /* ---------- values accordion (touch) ---------- */
-$$('.val').forEach(v=>v.addEventListener('click',()=>{$$('.val').forEach(x=>x.classList.toggle('on',x===v));}));
+$$('.val').forEach(v=>{const open=()=>$$('.val').forEach(x=>x.classList.toggle('on',x===v));['click','pointerenter','focus'].forEach(ev=>v.addEventListener(ev,open));});
 
 /* ---------- marquees ---------- */
 const mqs=$$('.mq').map((el,i)=>{const html=el.innerHTML;el.innerHTML=html+html+html+html;return {el,x:0,dir:el.classList.contains('alt')?-1:1,w:0};});
@@ -193,8 +193,9 @@ if(msf){const steps=$$('.msf-step',msf),prog=$$('.msf-prog div',msf);let cur=0;
     msf.innerHTML=`<div class="sent"><svg viewBox="0 0 660 346" width="54" aria-hidden="true"><use href="#vmark"/></svg><b>Thank you, ${esc(name)}.</b><p class="body">Thank you for reaching out to TAVORYN. Your enquiry has been received. We'll review your project details and get back to you shortly.</p><p class="note">Preview only: nothing was sent.</p></div>`;scrollToEl(msf,-110);});
   const h=location.hash.slice(1);
   if(SVC_HASH[h]){const box=$$('input[name="services"]',msf).find(x=>x.value===SVC_HASH[h]);if(box)box.checked=true;}
-  if(h==='audit'){$('#f-msg').value="I'd like a free website & brand audit. My website or social pages: ";}
+  if(h==='audit'){$('#f-msg').value="I'd like a free website & systems audit. My website or social pages: ";}
   if(h==='feedback'){$('#f-msg').value="I've worked with TAVORYN and I'd like to share my experience.";}
+  if(h&&(SVC_HASH[h]||h==='audit'||h==='feedback'))setTimeout(()=>{const y=msf.getBoundingClientRect().top+scrollY-100;window.__lenis?window.__lenis.scrollTo(y,{duration:1.1}):scrollTo({top:y,behavior:'smooth'});},350);
   show(0);}
 
 /* ---------- header tone + loop ---------- */
