@@ -171,6 +171,8 @@ function mock(kind,v){v=+v||0;const c=document.createElement('canvas');c.width=7
   else if(kind==='ai'){const nd=[[120,250],[290,140],[290,360],[460,250],[600,250]];g.strokeStyle='rgba(236,122,34,.5)';g.lineWidth=2;[[0,1],[0,2],[1,3],[2,3],[3,4]].forEach(([a,b])=>{g.beginPath();g.moveTo(...nd[a]);g.bezierCurveTo(nd[a][0]+80,nd[a][1],nd[b][0]-80,nd[b][1],...nd[b]);g.stroke();});
     nd.forEach(([x,y],i)=>{rr(x-55,y-34,110,68,14,i===4?G:'#1f1b14');g.strokeStyle='rgba(236,122,34,.55)';g.stroke();rr(x-35,y-6,70,12,6,i===4?'#16140f':D);});}
   else if(kind==='support'){[[80,80,320,'l'],[300,170,320,'r'],[80,260,280,'l'],[340,350,280,'r']].forEach(([x,y,w,s],i)=>{rr(x,y,w,64,22,s==='r'?G:'#1f1b14');if(s!=='r'){g.strokeStyle='rgba(236,122,34,.4)';g.lineWidth=1.5;g.stroke();}rr(x+22,y+20,w*0.6,10,5,s==='r'?'rgba(15,14,13,.4)':D);rr(x+22,y+36,w*0.4,10,5,s==='r'?'rgba(15,14,13,.3)':D);});}
+  else if(kind==='app'){rr(70,70,400,330,18,'#16140f');rr(70,70,400,34,18,E);[0,1,2].forEach(i=>{g.fillStyle=D;g.beginPath();g.arc(94+i*20,87,5,0,7);g.fill();});rr(100,130,120,240,12,E);[0,1,2,3].forEach(i=>rr(112,146+i*52,96,36,8,i===0?G:D));rr(240,130,200,110,12,D);rr(240,256,95,114,12,E);rr(345,256,95,114,12,G);
+    rr(450,110,180,330,30,'#0f0e0d');g.strokeStyle='rgba(236,122,34,.55)';g.lineWidth=3;g.stroke();rr(510,124,60,10,5,E);rr(468,150,144,90,14,G);[0,1,2].forEach(i=>rr(468,256+i*46,144,36,10,i===1?'rgba(236,122,34,.55)':D));rr(500,410,80,8,4,H);}
   else if(kind==='crm'){['Leads','Contacted','Proposal','Won'].forEach((t,i)=>{rr(40+i*160,60,145,380,16,E);g.fillStyle=H;g.font='600 16px Montserrat, Arial';g.fillText(t.toUpperCase(),56+i*160,92);for(let k=0;k<4-i+1;k++)rr(52+i*160,110+k*66,121,54,10,i===3?G:D);});}
   else{rr(60,50,580,300,18,'#16140f');g.fillStyle=G;g.beginPath();g.moveTo(325,160);g.lineTo(385,200);g.lineTo(325,240);g.closePath();g.fill();for(let i=0;i<10;i++)rr(60+i*58,380,52,60,8,i===4?G:D);rr(60,455,580,6,3,E);rr(60,455,250,6,3,G);}
   if(v)g.restore();
@@ -180,7 +182,7 @@ const peek=$('#peek'),peekImg=$('#peekImg');let peekOn=false,px=mx,py=my;const c
 if(peek&&fine){$$('[data-peek]').forEach(r=>{r.addEventListener('pointerenter',()=>{const k=r.dataset.peek;cache[k]=cache[k]||mock(k);peekImg.src=cache[k];peekOn=true;});r.addEventListener('pointerleave',()=>{peekOn=false;});});}
 
 /* ---------- forms ---------- */
-const SVC_HASH={"svc-branding":"Branding & Visual Identity","svc-websites":"Website Design & Development","svc-seo":"SEO","svc-social":"Social Media Management","svc-ai":"AI & Automation","svc-video":"Video Editing & AI Video","svc-support":"Customer Support","svc-crm":"CRM Solutions","audit":"Not Sure Yet"};
+const SVC_HASH={"svc-websites":"Website Design & Development","svc-apps":"Mobile & Web App Development","svc-crm":"CRM Solutions","svc-ai":"AI & Automation","svc-social":"Social Media Management & Advertising","audit":"Not Sure Yet"};
 const msf=$('#msf');
 if(msf){const steps=$$('.msf-step',msf),prog=$$('.msf-prog div',msf);let cur=0;
   function show(i){cur=i;steps.forEach((s,k)=>s.classList.toggle('cur',k===i));prog.forEach((p,k)=>{p.classList.toggle('cur',k===i);p.classList.toggle('done',k<i);});}

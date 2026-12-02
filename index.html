@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="TAVORYN builds distinctive brands, websites, marketing and smarter business systems for ambitious businesses across Canada and beyond.">
 <meta property="og:title" content="TAVORYN · We Build Digital Possibilities">
-<meta property="og:description" content="Branding, web development, digital marketing and AI & automation under one roof.">
+<meta property="og:description" content="Websites, mobile and web apps, CRM, AI & automation and social media under one roof.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -137,6 +137,14 @@ body.hdr-light .menu-btn{border-color:rgba(22,20,15,.3)}
 .svc-strip span+span::before{content:"◆";font-size:7px;margin-right:18px;vertical-align:2px;color:var(--gold)}
 @media (max-width:620px){.reveal .lede2{display:none}}
 @media (max-height:700px){.reveal .lede2{display:none}}
+/* keep the final hero panel inside the screen on shorter laptops */
+.reveal{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
+.reveal .inner{gap:clamp(10px,1.7vh,22px)}
+.reveal .h1{font-size:clamp(30px,min(5.6vw,7.6vh),86px)}
+.reveal .mark{width:clamp(78px,min(11vw,14vh),150px)}
+.reveal .lede{font-size:clamp(14px,min(1.25vw,2.1vh),18px)}
+@media (max-height:920px){.reveal .lede2{display:none}}
+@media (min-width:621px){.svc-strip{flex-wrap:nowrap;white-space:nowrap}}
 
 /* ---------- who we are ---------- */
 .who-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:28px 24px}
@@ -487,7 +495,7 @@ body.show-added [data-added]::after{content:"Added by Claude";position:absolute;
             <a class="btn btn-ink magnet" href="#contact" data-go data-focus>Let's Build Something Great <span class="ar" aria-hidden="true">→</span></a>
             <a class="btn btn-line" href="#work" data-go style="border-color:rgba(22,20,15,.3);color:var(--text-l)">Explore Our Work</a>
           </div>
-          <div class="svc-strip"><span>Branding</span><span>Web Development</span><span>Digital Marketing</span><span>AI &amp; Automation</span></div>
+          <div class="svc-strip"><span>Websites</span><span>Mobile &amp; Web Apps</span><span>CRM</span><span>AI &amp; Automation</span><span>Social Media</span></div>
         </div>
       </div>
 
@@ -541,7 +549,7 @@ body.show-added [data-added]::after{content:"Added by Claude";position:absolute;
     <div class="fan-track" id="fanTrack">
       <div class="fan-stage" id="fanStage">
         <svg class="fan-v" id="fanV" aria-hidden="true"><circle class="glow" id="fanGlowC" r="90"/><path id="fanPath"/></svg>
-        <div class="fan-center" id="fanCenter"><b>08</b><span>Services</span><i>One connected approach</i></div>
+        <div class="fan-center" id="fanCenter"><b>05</b><span>Services</span><i>One connected approach</i></div>
       </div>
     </div>
   </section>
@@ -792,30 +800,21 @@ const l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'
 
 /* ================= DATA ================= */
 const SERVICES=[
- {short:"Branding & Identity",title:"Branding & Visual Identity",tag:"Make your brand impossible to overlook.",
-  body:["We create distinctive brand identities that communicate your values, connect with your audience and give your business a consistent, recognizable presence.","From brand strategy and logo design to complete visual identity systems, we help your business make a lasting impression."],
-  items:["Brand strategy and positioning","Logo design and visual identity","Brand guidelines","Business stationery and marketing materials","Brand refresh and redesign"],cta:"Explore Branding"},
  {short:"Websites",title:"Website Design & Development",tag:"Digital experiences designed to make an impression.",
   body:["Your website should do more than look good. It should communicate your value, build trust and turn visitors into customers.","We design and develop responsive, user-friendly websites that combine thoughtful design, seamless functionality and performance."],
   items:["Business and corporate websites","E-commerce website development","Landing pages and sales funnels","Website redesign and optimization","Website maintenance and support","Mobile and tablet optimization"],cta:"Explore Web Solutions"},
- {short:"SEO & Growth",title:"SEO & Digital Growth",tag:"Get discovered. Get noticed. Grow organically.",
-  body:["We help businesses improve their online visibility, attract relevant audiences and build a stronger presence across search engines.","Through strategic optimization and data-driven improvements, we position your business to reach the people already searching for what you offer."],
-  items:["Technical SEO","On-page and off-page SEO","Keyword research","Local SEO","Website audits","Content optimization","Search performance monitoring"],cta:"Explore SEO"},
- {short:"Social & Advertising",title:"Social Media Management & Advertising",tag:"Turn attention into meaningful business connections.",
-  body:["Your audience is already online. We help your brand show up with purpose, communicate consistently and create campaigns that drive engagement and business opportunities.","From content planning and community management to paid advertising, we help your business build meaningful relationships with its audience."],
-  items:["Social media strategy","Social media account management","Content planning and scheduling","Creative content and graphic design","Community management","Facebook and Instagram advertising","Campaign management and optimization","Performance reporting"],cta:"Explore Social Media Solutions"},
+ {short:"Mobile & Web Apps",title:"Mobile & Web App Development",tag:"Put your business in your customers' hands.",
+  body:["When a website isn't enough, an app gives your customers a faster, more personal way to book, buy and stay connected with your business.","We design and build mobile apps and web apps around how your customers and team actually work, from the first screen to launch and beyond."],
+  items:["Mobile app design and development (iOS and Android)","Web app and customer portal development","Booking, ordering and membership apps","Admin dashboards and internal tools","Integrations with your CRM and payment tools","App Store and Google Play launch","Ongoing updates and support"],cta:"Explore App Development"},
+ {short:"CRM & Systems",title:"CRM & Business Management",tag:"Bring your customers, conversations and operations together.",
+  body:["A growing business needs organized systems. We help businesses implement and manage CRM solutions that make it easier to organize leads, manage customer relationships and track business opportunities.","We connect your customer data, sales processes and communication workflows to create a more organized business operation."],
+  items:["CRM setup and configuration","CRM customization","Sales pipeline management","Lead management","Customer database organization","CRM integrations","Automated follow-ups","CRM workflow optimization"],cta:"Explore CRM Solutions"},
  {short:"AI & Automation",title:"AI & Automation Solutions",tag:"Less repetitive work. More room to grow.",
   body:["We help businesses simplify everyday operations through intelligent automation and AI-powered workflows.","From lead capture and automated follow-ups to customer communication and business process integration, we connect the tools your business needs to work smarter."],
   items:["AI-powered business workflows","Automated lead generation and follow-ups","Chatbot and conversational AI integration","Workflow automation","Third-party app integrations","Automated email and customer communication","Business process optimization"],cta:"Explore AI & Automation"},
- {short:"Video & AI Video",title:"Video Editing & AI Video Production",tag:"Stories that capture attention and communicate value.",
-  body:["We transform raw footage and creative ideas into polished visual content that communicates your message and keeps your audience engaged.","Whether it's short-form social content, professional business videos or AI-generated visuals, we help your brand tell better stories, faster."],
-  items:["Short-form video editing","Reels, TikTok and YouTube Shorts","AI video generation","AI avatars and spokesperson videos","AI voiceovers and dubbing","Promotional and marketing videos","Corporate videos","Video ads","Motion graphics","Content repurposing"],cta:"Explore Video & AI Video"},
- {short:"Customer Support",title:"Customer Support Solutions",tag:"Better customer experiences. Stronger relationships.",
-  body:["Every customer interaction is an opportunity to build trust. We help businesses deliver responsive, professional and consistent customer support across their communication channels.","From handling enquiries to managing customer requests, we help you create experiences that keep customers coming back."],
-  items:["Email and live chat support","Customer enquiry management","Helpdesk and ticket management","Customer onboarding","Order and service support","Customer feedback management","Customer experience optimization"],cta:"Explore Customer Support"},
- {short:"CRM & Systems",title:"CRM & Business Management",tag:"Bring your customers, conversations and operations together.",
-  body:["A growing business needs organized systems. We help businesses implement and manage CRM solutions that make it easier to organize leads, manage customer relationships and track business opportunities.","We connect your customer data, sales processes and communication workflows to create a more organized business operation."],
-  items:["CRM setup and configuration","CRM customization","Sales pipeline management","Lead management","Customer database organization","CRM integrations","Automated follow-ups","CRM workflow optimization"],cta:"Explore CRM Solutions"}
+ {short:"Social & Advertising",title:"Social Media Management & Advertising",tag:"Turn attention into meaningful business connections.",
+  body:["Your audience is already online. We help your brand show up with purpose, communicate consistently and create campaigns that drive engagement and business opportunities.","From content planning and community management to paid advertising, we help your business build meaningful relationships with its audience."],
+  items:["Social media strategy","Social media account management","Content planning and scheduling","Creative content and graphic design","Community management","Facebook and Instagram advertising","Campaign management and optimization","Performance reporting"],cta:"Explore Social Media Solutions"}
 ];
 const WORK=[["Branding & Identity","brand"],["Website Design & Development","web"],["E-commerce","shop"],["SEO & Digital Marketing","seo"],["Social Media & Advertising","social"],["AI & Automation","ai"],["Video & AI Video","video"]];
 const FAQ=[
@@ -829,7 +828,7 @@ const FAQ=[
 const PLATFORMS=["Shopify","WordPress","Webflow","Google Ads","Meta Ads","HubSpot","Zoho CRM","Zapier","Make","OpenAI","Google Analytics","Canva","Adobe Premiere Pro","Figma"];
 const BUDGET=["Under $500","$500–$1,000","$1,000–$3,000","$3,000–$5,000","$5,000+","Let's Discuss"];
 const WHEN=["Immediately","Within 2–4 weeks","Within 1–3 months","Still exploring"];
-const FORM_SVC=["Branding & Visual Identity","Website Design & Development","SEO","Social Media Management","Advertising","AI & Automation","Video Editing & AI Video","Customer Support","CRM Solutions","Multiple Services","Not Sure Yet"];
+const FORM_SVC=["Website Design & Development","Mobile & Web App Development","CRM Solutions","AI & Automation","Social Media Management & Advertising","Multiple Services","Not Sure Yet"];
 
 /* ================= RENDER ================= */
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -846,8 +845,8 @@ const fanCards=SERVICES.map((s,i)=>{
   }
   return d;
 });
-const SVC_FILES=["service-branding.html","service-websites.html","service-seo.html","service-social-media.html","service-ai-automation.html","service-video.html","service-customer-support.html","service-crm.html"];
-$('#ftSvc').innerHTML=["Branding","Web Design & Development","SEO","Social Media & Advertising","AI & Automation","Video & AI Video","Customer Support","CRM Solutions"].map((s,i)=>`<li><a href="${SVC_FILES[i]}">${esc(s)}</a></li>`).join('');
+const SVC_FILES=["service-websites.html","service-apps.html","service-crm.html","service-ai-automation.html","service-social-media.html"];
+$('#ftSvc').innerHTML=["Web Design & Development","Mobile & Web Apps","CRM Solutions","AI & Automation","Social Media & Advertising"].map((s,i)=>`<li><a href="${SVC_FILES[i]}">${esc(s)}</a></li>`).join('');
 
 /* work rows + chips */
 const chips=$('#chips'), workList=$('#workList');
@@ -1013,7 +1012,7 @@ if('IntersectionObserver' in window){
 /* ================= HERO (three.js) ================= */
 const heroTrack=$('#journey');
 const hud=$('.hud');const beats=$$('.beat'),chapterEls=$$('#chapters span'),meter=$('#meter'),bar=$('#bar'),flash=$('#flash'),reveal=$('#reveal'),skip=$('#skip'),labelsBox=$('#labels');
-const HERO_SERVICES=["Branding","Websites","SEO","Social & Ads","AI & Automation","Video & AI","Customer Support","CRM"];
+const HERO_SERVICES=["Websites","Mobile & Web Apps","CRM","AI & Automation","Social Media"];
 const hero=(function(){try{return (function initHero(){
   if(!window.THREE)return null;
   const canvas=$('#gl');let renderer;
@@ -1177,13 +1176,15 @@ function measureFan(){if(narrow()){fanGeo=null;fanCards.forEach(c=>{c.style.tran
   fanGlowC.setAttribute('cx',Pt.x);fanGlowC.setAttribute('cy',Pt.y);
   const len=fanPath.getTotalLength();fanPath.style.strokeDasharray=len;
   const cw=fanCards[0].offsetWidth,ch=fanCards[0].offsetHeight;
-  const targets=fanCards.map((_,k)=>{const left=k<4;const A=left?L:R;const t=left?0.9-0.215*k:0.255+0.215*(k-4);return {x:Pt.x+(A.x-Pt.x)*t-cw/2,y:Pt.y+(A.y-Pt.y)*t-ch/2,left};});
+  /* 5 cards: two down the left arm, one at the point where the arms join, two up the right arm */
+  const TS=[[-1,0.8],[-1,0.43],[0,0],[1,0.43],[1,0.8]];
+  const targets=fanCards.map((_,k)=>{const [side,t]=TS[k]||[1,0.6];if(!side)return {x:Pt.x-cw/2,y:Pt.y-ch*0.62,left:false,mid:true};const A=side<0?L:R;return {x:Pt.x+(A.x-Pt.x)*t-cw/2,y:Pt.y+(A.y-Pt.y)*t-ch/2,left:side<0};});
   fanGeo={sw,sh,Pt,len,cw,ch,targets};}
 function updateFan(){if(!fanGeo)return;const p=progress(fanTrack);const f=reduce?1:ease(seg(p,0,0.5));
   fanPath.style.strokeDashoffset=(fanGeo.len*(1-(reduce?1:seg(p,0,0.42)))).toFixed(1);
   fanGlowC.style.opacity=(0.25+0.5*seg(p,0.2,0.5)).toFixed(3);fanCenter.style.opacity=(reduce?1:seg(p,0.32,0.52)).toFixed(3);
   fanCards.forEach((c,k)=>{const T=fanGeo.targets[k];const l=easeOut(seg(f,k*0.05,k*0.05+0.62));
-    const x=lerp(fanGeo.Pt.x-fanGeo.cw/2,T.x,l),y=lerp(fanGeo.Pt.y-fanGeo.ch/2,T.y,l);const rot=(T.left?-1:1)*(1-l)*28;const sc=0.55+0.45*l;
+    const x=lerp(fanGeo.Pt.x-fanGeo.cw/2,T.x,l),y=lerp(fanGeo.Pt.y-fanGeo.ch/2,T.y,l);const rot=T.mid?0:(T.left?-1:1)*(1-l)*28;const sc=0.55+0.45*l;
     c.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;c.style.opacity=seg(l,0,0.25).toFixed(3);
     c.style.pointerEvents=l>0.9?'auto':'none';});}
 
