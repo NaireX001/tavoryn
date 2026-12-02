@@ -495,7 +495,7 @@ body.show-added [data-added]::after{content:"Added by Claude";position:absolute;
             <a class="btn btn-ink magnet" href="contact.html#msf">Let's Build Something Great <span class="ar" aria-hidden="true">→</span></a>
             <a class="btn btn-line" href="#work" data-go style="border-color:rgba(22,20,15,.3);color:var(--text-l)">Explore Our Work</a>
           </div>
-          <div class="svc-strip"><span>Websites</span><span>Mobile &amp; Web Apps</span><span>CRM</span><span>AI &amp; Automation</span><span>Social Media</span></div>
+          <div class="svc-strip"><span>Websites &amp; SEO</span><span>Mobile &amp; Web Apps</span><span>CRM</span><span>AI &amp; Automation</span><span>Social Media</span></div>
         </div>
       </div>
 
@@ -518,7 +518,7 @@ body.show-added [data-added]::after{content:"Added by Claude";position:absolute;
       <div class="badge" aria-hidden="true">
         <svg viewBox="0 0 140 140">
           <defs><path id="circ" d="M70,70 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"/></defs>
-          <g class="ring"><text font-family="Montserrat, Arial, sans-serif" font-size="9.4" font-weight="600" letter-spacing="2.6" fill="#a3400f"><textPath href="#circ">WEBSITES · APPS · CRM · AUTOMATION · SOCIAL MEDIA · </textPath></text></g>
+          <g class="ring"><text font-family="Montserrat, Arial, sans-serif" font-size="9.4" font-weight="600" letter-spacing="2.6" fill="#a3400f"><textPath href="#circ">WEBSITES · SEO · APPS · CRM · AUTOMATION · SOCIAL MEDIA · </textPath></text></g>
           <use href="#vmark" x="38" y="55" width="64" height="34" style="color:#121110"/>
         </svg>
       </div>
@@ -760,9 +760,9 @@ const l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'
 
 /* ================= DATA ================= */
 const SERVICES=[
- {short:"Websites",title:"Website Design & Development",tag:"Digital experiences designed to make an impression.",
-  body:["Your website should do more than look good. It should communicate your value, build trust and turn visitors into customers.","We design and develop responsive, user-friendly websites that combine thoughtful design, seamless functionality and performance."],
-  items:["Business and corporate websites","E-commerce website development","Landing pages and sales funnels","Website redesign and optimization","Website maintenance and support","Mobile and tablet optimization"],cta:"Explore Web Solutions"},
+ {short:"Websites & SEO",title:"Website Design, Development & SEO",tag:"Digital experiences designed to make an impression.",
+  body:["Your website should do more than look good. It should communicate your value, build trust and turn visitors into customers.","We design and develop responsive, user-friendly websites that combine thoughtful design, seamless functionality and performance, then optimize them for search so the right customers can find you on Google."],
+  items:["Business and corporate websites","E-commerce website development","Landing pages and sales funnels","Website redesign and optimization","Search engine optimization (SEO)","Local SEO and Google Business Profile","Website maintenance and support","Mobile and tablet optimization"],cta:"Explore Web Solutions"},
  {short:"Mobile & Web Apps",title:"Mobile & Web App Development",tag:"Put your business in your customers' hands.",
   body:["When a website isn't enough, an app gives your customers a faster, more personal way to book, buy and stay connected with your business.","We design and build mobile apps and web apps around how your customers and team actually work, from the first screen to launch and beyond."],
   items:["Mobile app design and development (iOS and Android)","Web app and customer portal development","Booking, ordering and membership apps","Admin dashboards and internal tools","Integrations with your CRM and payment tools","App Store and Google Play launch","Ongoing updates and support"],cta:"Explore App Development"},
@@ -776,7 +776,7 @@ const SERVICES=[
   body:["Your audience is already online. We help your brand show up with purpose, communicate consistently and create campaigns that drive engagement and business opportunities.","From content planning and community management to paid advertising, we help your business build meaningful relationships with its audience."],
   items:["Social media strategy","Social media account management","Content planning and scheduling","Creative content and graphic design","Community management","Facebook and Instagram advertising","Campaign management and optimization","Performance reporting"],cta:"Explore Social Media Solutions"}
 ];
-const WORK=[["Website Design & Development","web"],["Mobile & Web Apps","app"],["CRM & Integrations","crm"],["AI & Automation","ai"],["Social Media & Advertising","social"]];
+const WORK=[["Website Design, Development & SEO","web"],["Mobile & Web Apps","app"],["CRM & Integrations","crm"],["AI & Automation","ai"],["Social Media & Advertising","social"]];
 const FAQ=[
  ["Do you work with businesses outside Canada?","Yes. We're based in Canada and work with businesses across Canada and beyond, online and across time zones."],
  ["Can I hire you for just one service?","Yes. Our services work on their own or as part of a larger digital growth plan, so you can start with what you need most and add more later."],
@@ -787,7 +787,7 @@ const FAQ=[
 const PLATFORMS=["GoHighLevel","HubSpot","Salesforce","Zoho CRM","Pipedrive","Keap","Make.com","n8n","Zapier","OpenAI","ChatGPT","Claude","Vapi","Retell AI","Twilio","Calendly","Stripe","Shopify","WordPress","Webflow","Wix Studio","Squarespace","Framer","Lovable","React","Next.js","React Native","Flutter","Firebase","Supabase","Figma","Canva","Meta Ads","Meta Business Suite","Google Analytics","Mailchimp","Slack","Notion","Airtable","Google Sheets"];
 const BUDGET=["Under $500","$500–$1,000","$1,000–$3,000","$3,000–$5,000","$5,000+","Let's Discuss"];
 const WHEN=["Immediately","Within 2–4 weeks","Within 1–3 months","Still exploring"];
-const FORM_SVC=["Website Design & Development","Mobile & Web App Development","CRM Solutions","AI & Automation","Social Media Management & Advertising","Multiple Services","Not Sure Yet"];
+const FORM_SVC=["Website Design, Development & SEO","Mobile & Web App Development","CRM Solutions","AI & Automation","Social Media Management & Advertising","Multiple Services","Not Sure Yet"];
 
 /* ================= RENDER ================= */
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -805,7 +805,7 @@ const fanCards=SERVICES.map((s,i)=>{
   return d;
 });
 const SVC_FILES=["service-websites.html","service-apps.html","service-crm.html","service-ai-automation.html","service-social-media.html"];
-$('#ftSvc').innerHTML=["Web Design & Development","Mobile & Web Apps","CRM Solutions","AI & Automation","Social Media & Advertising"].map((s,i)=>`<li><a href="${SVC_FILES[i]}">${esc(s)}</a></li>`).join('');
+$('#ftSvc').innerHTML=["Web Design, Development & SEO","Mobile & Web Apps","CRM Solutions","AI & Automation","Social Media & Advertising"].map((s,i)=>`<li><a href="${SVC_FILES[i]}">${esc(s)}</a></li>`).join('');
 
 /* work rows + chips */
 const chips=$('#chips'), workList=$('#workList');
@@ -974,7 +974,7 @@ if('IntersectionObserver' in window){
 /* ================= HERO (three.js) ================= */
 const heroTrack=$('#journey');
 const hud=$('.hud');const beats=$$('.beat'),chapterEls=$$('#chapters span'),meter=$('#meter'),bar=$('#bar'),flash=$('#flash'),reveal=$('#reveal'),skip=$('#skip'),labelsBox=$('#labels');
-const HERO_SERVICES=["Websites","Mobile & Web Apps","CRM","AI & Automation","Social Media"];
+const HERO_SERVICES=["Websites & SEO","Mobile & Web Apps","CRM","AI & Automation","Social Media"];
 const hero=(function(){try{return (function initHero(){
   if(!window.THREE)return null;
   const canvas=$('#gl');let renderer;
