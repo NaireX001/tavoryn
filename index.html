@@ -843,7 +843,7 @@ const peek=$('#peek'),peekImg=$('#peekImg');
 let peekOn=false,px=0,py=0,mx=innerWidth/2,my=innerHeight/2;
 if(fine){
   $$('.work-row',workList).forEach(r=>{
-    r.addEventListener('pointerenter',()=>{const k=r.dataset.k;const REAL={web:'img/web-jewelry-appraiser.jpg',social:'img/social-bonos-menu.jpg',ai:'img/ai-thread-generator.jpg'};if(!mockCache[k])mockCache[k]=REAL[k]||mock(k);peekImg.src=mockCache[k];peek.classList.toggle('is-real',!!REAL[k]);peekOn=true;});
+    r.addEventListener('pointerenter',()=>{const k=r.dataset.k;const REAL={web:'img/web-peach-lily.jpg',social:'img/social-bonos-menu.jpg',ai:'img/ai-thread-generator.jpg'};if(!mockCache[k])mockCache[k]=REAL[k]||mock(k);peekImg.src=mockCache[k];peek.classList.toggle('is-real',!!REAL[k]);peekOn=true;});
     r.addEventListener('pointerleave',()=>{peekOn=false;});
   });
 }
