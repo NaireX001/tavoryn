@@ -234,7 +234,7 @@ if('IntersectionObserver' in window&&!reduce){
 /* filters */
 const chips=$('#pfChips');
 if(chips)chips.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const k=c.dataset.k;
-  $$('.chip',chips).forEach(x=>x.setAttribute('aria-pressed',x===c));$$('.pf-set').forEach(x=>{x.hidden=k==='video';});
+  $$('.chip',chips).forEach(x=>x.setAttribute('aria-pressed',x===c));$$('.pf-set').forEach(x=>{x.hidden=(k==='video'&&!x.dataset.hasVideo)||(k==='image'&&x.dataset.onlyVideo==='1');});
   items.forEach(it=>{const show=k==='all'||it.dataset.type===k;it.classList.toggle('out',!show);if(show&&!reduce&&it.animate)it.animate([{opacity:0,transform:'translateY(24px) scale(.97)'},{opacity:1,transform:'none'}],{duration:600,easing:'cubic-bezier(.2,.7,.2,1)'});});});
 /* viewer */
 const lb=$('#lb'),stage=$('#lbMedia'),cnt=$('#lbCount'),capB=$('#lbTitle'),capS=$('#lbDesc');
@@ -272,18 +272,18 @@ items.forEach(it=>{const b=it.dataset.set;if(!b)return;if(!byBrand[b]){byBrand[b
 const showcases=[];
 if(sets.length){const host=document.createElement('div');host.className='pf-sets';grid.parentNode.insertBefore(host,grid);
   sets.forEach(brand=>{const mem=byBrand[brand];const n=mem.length;const link=(mem.find(m=>m.dataset.link)||{}).dataset;
-    const el=document.createElement('section');el.className='pf-set';el.setAttribute('aria-label',brand+' showcase');
+    const el=document.createElement('section');el.className='pf-set';if(mem.some(m=>m.dataset.type==='video'))el.dataset.hasVideo='1';if(mem.every(m=>m.dataset.type==='video'))el.dataset.onlyVideo='1';el.setAttribute('aria-label',brand+' showcase');
     const ar=mem[0].querySelector('.pf-media').style.aspectRatio||'4/5';
     el.innerHTML=`<div class="ps-info"><p class="ps-eye">Brand showcase · ${String(n).padStart(2,'0')} pieces</p><h3 class="ps-brand"></h3>
       <div class="ps-now"><b></b><span></span></div>
       <div class="ps-bars" role="tablist" aria-label="Pieces">${mem.map((_,i)=>`<button type="button" role="tab" aria-label="Piece ${i+1}"><i></i></button>`).join('')}</div>
       <div class="ps-ctl"><button type="button" class="icon-btn ps-prev">← Prev</button><span class="ps-count"></span><button type="button" class="icon-btn ps-next">Next →</button></div>
       ${link?`<a class="pf-visit" href="${link.link}" target="_blank" rel="noopener">Visit live site ↗</a>`:''}</div>
-      <button type="button" class="ps-frame" style="aspect-ratio:${ar}" aria-label="Open full screen">${mem.map((m,i)=>`<img src="${m.querySelector('img').getAttribute('src')}" alt="" ${i?'loading="lazy"':''}>`).join('')}<span class="view" aria-hidden="true">View</span></button>`;
+      <button type="button" class="ps-frame" style="aspect-ratio:${ar}" aria-label="Open full screen">${mem.map((m,i)=>`<img src="${m.querySelector('img').getAttribute('src')}" alt="" ${i?'loading="lazy"':''}>`).join('')}<span class="view" aria-hidden="true">View</span><span class="ps-play" aria-hidden="true">▶ Play video</span></button>`;
     el.querySelector('.ps-brand').textContent=brand;host.appendChild(el);
     const imgs=$$('.ps-frame img',el),bars=$$('.ps-bars button',el),frame=$('.ps-frame',el);
     let i=0,timer=null,paused=false;const DUR=3800;
-    function show(k,dir){i=(k+n)%n;const m=mem[i];imgs.forEach((im,j)=>{im.classList.toggle('on',j===i);});
+    function show(k,dir){i=(k+n)%n;const m=mem[i];imgs.forEach((im,j)=>{im.classList.toggle('on',j===i);});el.classList.toggle('is-video',m.dataset.type==='video');
       {const tt=m.querySelector('.pf-cap b').textContent;$('.ps-now b',el).textContent=tt===brand?'Website':tt.replace(brand+' · ','');}$('.ps-now span',el).textContent=m.querySelector('.pf-cap span').textContent;
       $('.ps-count',el).textContent=String(i+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');
       bars.forEach((b,j)=>{b.classList.toggle('done',j<i);b.classList.toggle('cur',j===i);b.setAttribute('aria-selected',j===i);const f=b.querySelector('i');f.style.animation='none';void f.offsetWidth;f.style.animation='';});

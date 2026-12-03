@@ -849,3 +849,5 @@ body.hdr-light .nav a[aria-current="page"]{background:rgba(22,20,15,.08)}
 .ps-frame:hover .view,.ps-frame:focus-visible .view{opacity:1}
 @media (min-width:900px){.pf-set .ps-frame{max-width:560px;justify-self:end}}
 @media (max-width:899px){.pf-set{grid-template-columns:minmax(0,1fr)}.ps-frame{order:-1;max-height:none}.ps-now{min-height:0}}
+.ps-play{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);font:600 13px Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;background:var(--gold);color:#1a120a;padding:14px 20px;border-radius:99px;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transition:opacity .35s;pointer-events:none}
+.pf-set.is-video .ps-play{opacity:1}
