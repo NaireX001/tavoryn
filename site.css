@@ -455,7 +455,7 @@ body.hdr-light .nav a[aria-current="page"]{background:rgba(22,20,15,.08)}
 /* orbit (services hero) */
 .orbit{position:absolute;right:5%;top:46%;width:min(500px,40vw);aspect-ratio:1;transform:translateY(-50%);perspective:1200px;z-index:1;pointer-events:none}
 .orbit-ring{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-12deg) rotateY(var(--ry,0deg))}
-.orbit-ring span{position:absolute;left:50%;top:50%;white-space:nowrap;transform:translate(-50%,-50%) rotateY(var(--a)) translateZ(calc(min(500px,40vw) * .48));
+.orbit-ring span{position:absolute;left:50%;top:50%;white-space:nowrap;transform:translate(-50%,-50%) rotateY(var(--a)) translateZ(calc(min(500px,40vw) * .56));
   font:600 11px/1 var(--f-label);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-hi);padding:9px 13px;border:1px solid rgba(236,122,34,.45);border-radius:999px;background:rgba(15,14,13,.6)}
 .orbit-v{position:absolute;left:50%;top:50%;width:26%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 40px rgba(236,122,34,.35))}
 .orbit::before{content:"";position:absolute;inset:8%;border-radius:50%;border:1px solid rgba(236,122,34,.14);transform:rotateX(76deg)}
