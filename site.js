@@ -308,6 +308,14 @@ let sx=null;stage.addEventListener('pointerdown',e=>{sx=e.clientX;});stage.addEv
 addEventListener('resize',()=>{if(lb.classList.contains('open'))fill(items[cur]);});
 })();
 
+/* ================= APP CASE STUDY ================= */
+(function(){const secs=document.querySelectorAll('.case-sec');if(!secs.length)return;
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}}),{rootMargin:'0px 0px -8% 0px'});secs.forEach(s=>io.observe(s));}else secs.forEach(s=>s.classList.add('in'));
+  const nav=document.querySelector('.case-nav');if(!nav)return;const links=[...nav.querySelectorAll('a')];const targets=links.map(a=>document.querySelector(a.getAttribute('href')));
+  links.forEach((a,i)=>a.addEventListener('click',e=>{e.preventDefault();const t=targets[i];if(!t)return;const y=t.getBoundingClientRect().top+scrollY-140;window.__lenis?window.__lenis.scrollTo(y,{duration:1.2}):scrollTo({top:y,behavior:'smooth'});}));
+  const tick=()=>{let k=0;targets.forEach((t,i)=>{if(t&&t.getBoundingClientRect().top<innerHeight*0.45)k=i;});links.forEach((a,i)=>a.classList.toggle('on',i===k));};addEventListener('scroll',tick,{passive:true});tick();
+})();
+
 /* ================= BLOG ================= */
 (function(){
 const bar=document.getElementById('readbar'),art=document.getElementById('article');
