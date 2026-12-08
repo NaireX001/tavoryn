@@ -898,3 +898,5 @@ body.hdr-light .nav a[aria-current="page"]{background:rgba(22,20,15,.08)}
 .stk-tags span{font:500 13px/1 var(--f-label);padding:9px 13px;border-radius:999px;background:#16140f;color:#f8f4ec;transition:background .3s,color .3s}
 .stk:hover .stk-tags span{background:#ec7a22;color:#16140f}
 .stk:hover .stk-tags span:nth-child(2n){transition-delay:.04s}
+.vt-row.vt-pair{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}
+@media (max-width:760px){.vt-row.vt-pair{grid-template-columns:minmax(0,1fr)}}
