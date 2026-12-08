@@ -178,8 +178,9 @@ function mock(kind,v){v=+v||0;const c=document.createElement('canvas');c.width=7
   if(v)g.restore();
   return c.toDataURL('image/jpeg',.85);}
 $$('img[data-mock]').forEach(im=>{im.src=mock(im.dataset.mock,im.dataset.v);});
+const PEEK_IMG={web:'img/web-peach-lily.jpg',app:'img/apps-case-01.jpg',crm:'img/crm-ghl-workflows.jpg',ai:'img/ai-thread-generator.jpg',social:'img/social-bonos-menu.jpg'};
 const peek=$('#peek'),peekImg=$('#peekImg');let peekOn=false,px=mx,py=my;const cache={};
-if(peek&&fine){$$('[data-peek]').forEach(r=>{r.addEventListener('pointerenter',()=>{const k=r.dataset.peek;cache[k]=cache[k]||mock(k);peekImg.src=cache[k];peekOn=true;});r.addEventListener('pointerleave',()=>{peekOn=false;});});}
+if(peek&&fine){$$('[data-peek]').forEach(r=>{r.addEventListener('pointerenter',()=>{const k=r.dataset.peek;cache[k]=cache[k]||PEEK_IMG[k]||mock(k);peekImg.src=cache[k];peekOn=true;});r.addEventListener('pointerleave',()=>{peekOn=false;});});}
 
 /* ---------- forms ---------- */
 const SVC_HASH={"svc-websites":"Website Design, Development & SEO","svc-apps":"Mobile & Web App Development","svc-crm":"CRM Solutions","svc-ai":"AI & Automation","svc-social":"Social Media Management & Advertising","audit":"Not Sure Yet"};

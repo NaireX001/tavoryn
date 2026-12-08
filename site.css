@@ -292,6 +292,8 @@ body.hdr-light .menu-btn{border-color:rgba(22,20,15,.3)}
 .qcard.p3{transform:translate(36px,32px) rotate(6deg) scale(.9);z-index:0;opacity:0;pointer-events:none}
 .qcard.real{border-style:solid;border-color:#e2d8c6}
 .qcard.real p{font-size:clamp(15.5px,1.2vw,18px);line-height:1.5}
+@media (max-width:720px){.deck:has(.qcard.real){height:560px}.qcard.real p{font-size:15px;line-height:1.48}.qcard.real{padding:24px}}
+@media (max-width:380px){.deck:has(.qcard.real){height:620px}}
 .qcard.real .who .av{display:grid;place-items:center;border:0;background:var(--gold);color:#1a120a;font:700 14px var(--f-head)}
 .qcard.flick{animation:flick .8s var(--ease)}
 @keyframes flick{40%{transform:translate(-40px,-120px) rotate(-14deg);opacity:.2}}
@@ -879,3 +881,9 @@ body.hdr-light .nav a[aria-current="page"]{background:rgba(22,20,15,.08)}
 .wcard.real{border-style:solid;border-color:#e2d8c6}
 .wcard.real p{font-size:17px}
 .wcard.real .who i{display:grid;place-items:center;border:0;background:var(--gold);color:#1a120a;font:700 13px var(--f-head);font-style:normal}
+
+.vtesti{display:grid;gap:clamp(28px,3.4vw,48px);grid-template-columns:minmax(0,1fr)}
+.vt-row{display:grid;grid-template-columns:minmax(0,256fr) minmax(0,81fr);gap:clamp(18px,2.4vw,32px);align-items:start}
+.vt-row.vt-b{grid-template-columns:minmax(0,81fr) minmax(0,256fr)}
+.vt.port video{aspect-ratio:9/16;object-fit:cover}
+@media (max-width:760px){.vt-row,.vt-row.vt-b{grid-template-columns:minmax(0,1fr)}.vt.port{width:100%;max-width:300px;justify-self:center}}
