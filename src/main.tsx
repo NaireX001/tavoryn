@@ -12,6 +12,13 @@ import { Contacts, ContactDetail } from './pages/Contacts';
 import { Pipelines } from './pages/Pipelines';
 import { Tasks } from './pages/Tasks';
 import { Settings } from './pages/Settings';
+import { Calendars } from './pages/Calendars';
+import { BookingPage } from './pages/Booking';
+import { Emails } from './pages/Emails';
+import { Automations } from './pages/Automations';
+import { Conversations } from './pages/Conversations';
+import { Documents, DocPublic } from './pages/Documents';
+import { fire, startRunner } from './automation/engine';
 import { useRoute, go } from './ui/route';
 import './app.css';
 
@@ -22,14 +29,14 @@ const NAV = [
   { to: '/pipelines', label: 'Opportunities', icon: <LuKanban /> },
   { to: '/tasks', label: 'Tasks', icon: <LuSquareCheckBig /> },
 ];
-const SOON = [
-  { label: 'Calendars & booking', icon: <LuCalendarDays /> },
-  { label: 'Conversations', icon: <LuMessageSquare /> },
-  { label: 'Email templates', icon: <LuMail /> },
-  { label: 'Automations', icon: <LuWorkflow /> },
-  { label: 'Proposals & invoices', icon: <LuFileText /> },
+const NAV2 = [
+  { to: '/conversations', label: 'Conversations', icon: <LuMessageSquare /> },
+  { to: '/calendars', label: 'Calendars', icon: <LuCalendarDays /> },
+  { to: '/emails', label: 'Email templates', icon: <LuMail /> },
+  { to: '/automations', label: 'Automations', icon: <LuWorkflow /> },
+  { to: '/documents', label: 'Proposals & invoices', icon: <LuFileText /> },
 ];
-const TITLES: Record<string, string> = { dashboard: 'Dashboard', contacts: 'Contacts', pipelines: 'Opportunities', tasks: 'Tasks', settings: 'Settings' };
+const TITLES: Record<string, string> = { dashboard: 'Dashboard', contacts: 'Contacts', pipelines: 'Opportunities', tasks: 'Tasks', settings: 'Settings', conversations: 'Conversations', calendars: 'Calendars', emails: 'Email templates', automations: 'Automations', documents: 'Proposals & invoices' };
 
 function GlobalSearch() {
   const s = useStore(); const [q, setQ] = useState(''); const [open, setOpen] = useState(false); const [i, setI] = useState(0);
@@ -55,12 +62,18 @@ function GlobalSearch() {
 
 function Bell() {
   const s = useStore();
+  const notes = s.myNotifications().slice(0, 30); const unread = notes.filter(n => !n.read).length;
   const mine = s.db.tasks.filter(t => t.assignee_id === s.me?.id && t.status !== 'done' && t.due_at);
   const due = mine.filter(t => new Date(t.due_at!).getTime() < Date.now() + 864e5).sort((a, b) => a.due_at!.localeCompare(b.due_at!));
-  return <Menu button={open => <button className="btn icon bell" onClick={open} aria-label={`${due.length} tasks due`}><LuBell />{due.length > 0 && <i />}</button>}>
-    {close => <div style={{ width: 300, padding: 6 }}>
-      <div className="row" style={{ padding: '6px 6px 10px' }}><b style={{ fontFamily: 'var(--f-head)' }}>Due soon</b><span className="badge acc sp">{due.length}</span></div>
-      {due.length ? due.slice(0, 8).map(t => <a key={t.id} href={`#/tasks?t=${t.id}`} onClick={close} style={{ display: 'grid', gap: 2 }}><b style={{ fontSize: 13 }}>{t.title}</b><span style={{ fontSize: 12 }} className={new Date(t.due_at!) < new Date() ? 'overdue' : 'muted'}>{new Date(t.due_at!) < new Date() ? 'Overdue · ' : ''}{dateStr(t.due_at, true)}</span></a>) : <p className="muted" style={{ padding: 8, margin: 0 }}>Nothing due in the next 24 hours.</p>}
+  const [tab, setTab] = useState<'alerts' | 'tasks'>('alerts');
+  return <Menu button={open => <button className="btn icon bell" onClick={open} aria-label={`${unread} new alerts`}><LuBell />{(unread > 0 || due.some(t => new Date(t.due_at!) < new Date())) && <i />}</button>}>
+    {close => <div style={{ width: 340, padding: 6 }}>
+      <div className="row" style={{ padding: '4px 4px 10px' }}><div className="seg"><button className={tab === 'alerts' ? 'on' : ''} onClick={() => setTab('alerts')}>Alerts{unread ? ` · ${unread}` : ''}</button><button className={tab === 'tasks' ? 'on' : ''} onClick={() => setTab('tasks')}>Due soon · {due.length}</button></div>
+        {tab === 'alerts' && unread > 0 && <button className="btn ghost sm sp" onClick={() => notes.filter(n => !n.read).forEach(n => s.update('notifications', n.id, { read: true }))}>Mark all read</button>}</div>
+      <div style={{ maxHeight: 380, overflow: 'auto' }}>
+      {tab === 'alerts' ? (notes.length ? notes.map(n => <a key={n.id} href={'#' + n.link} onClick={() => { if (!n.read) s.update('notifications', n.id, { read: true }); close(); }} style={{ display: 'grid', gap: 2, opacity: n.read ? .6 : 1 }}><b style={{ fontSize: 13, fontWeight: n.read ? 500 : 600 }}>{!n.read && <span className="dot" style={{ display: 'inline-block', background: 'var(--accent)', marginRight: 6 }} />}{n.text}</b><span className="faint" style={{ fontSize: 11.5 }}>{dateStr(n.created_at, true)}</span></a>) : <p className="muted" style={{ padding: 8, margin: 0 }}>No alerts yet. Automations and bookings will ping you here.</p>)
+        : (due.length ? due.slice(0, 10).map(t => <a key={t.id} href={`#/tasks?t=${t.id}`} onClick={close} style={{ display: 'grid', gap: 2 }}><b style={{ fontSize: 13 }}>{t.title}</b><span style={{ fontSize: 12 }} className={new Date(t.due_at!) < new Date() ? 'overdue' : 'muted'}>{new Date(t.due_at!) < new Date() ? 'Overdue · ' : ''}{dateStr(t.due_at, true)}</span></a>) : <p className="muted" style={{ padding: 8, margin: 0 }}>Nothing due in the next 24 hours.</p>)}
+      </div>
     </div>}
   </Menu>;
 }
@@ -71,20 +84,26 @@ function Shell() {
   useEffect(() => setSide(false), [path]);
   useEffect(() => { document.title = `${TITLES[seg] || 'CRM'} · TAVORYN CRM`; }, [seg]);
   const myOpen = s.db.tasks.filter(t => t.assignee_id === s.me?.id && t.status !== 'done').length;
+  const unreadMsgs = s.db.messages.filter(m => m.direction === 'in' && !m.read).length;
   let page: React.ReactNode;
   if (seg === 'contacts' && path.split('/')[2]) page = <ContactDetail id={path.split('/')[2]} />;
   else if (seg === 'contacts') page = <Contacts />;
   else if (seg === 'pipelines') page = <Pipelines pid={query.get('p')} oid={query.get('o')} />;
   else if (seg === 'tasks') page = <Tasks openId={query.get('t')} />;
   else if (seg === 'settings') page = <Settings tab={path.split('/')[2] || 'profile'} />;
+  else if (seg === 'conversations') page = <Conversations cid={query.get('c')} />;
+  else if (seg === 'calendars') page = <Calendars tab={path.split('/')[2] || 'schedule'} openId={query.get('a')} />;
+  else if (seg === 'emails') page = <Emails id={path.split('/')[2]} />;
+  else if (seg === 'automations') page = <Automations id={path.split('/')[2]} />;
+  else if (seg === 'documents') page = <Documents id={path.split('/')[2]} kind={query.get('kind') || 'all'} />;
   else page = <Dashboard />;
   return <div className="shell">
     <aside className={`side${side ? ' open' : ''}`}>
       <a className="brand" href="#/dashboard"><TavorynMark /><div><b>TAVORYN</b><small>CRM</small></div></a>
       <nav className="nav">
         {NAV.map(n => <a key={n.to} href={'#' + n.to} className={seg === n.to.slice(1) ? 'on' : ''}>{n.icon}{n.label}{n.to === '/tasks' && myOpen > 0 && <span className="count">{myOpen}</span>}</a>)}
-        <div className="nav-lab">Coming next</div>
-        {SOON.map(n => <div key={n.label} className="soon" title="Phase 2 and 3">{n.icon}{n.label}<em>Soon</em></div>)}
+        <div className="nav-lab">Engage</div>
+        {NAV2.map(n => <a key={n.to} href={'#' + n.to} className={seg === n.to.slice(1) ? 'on' : ''}>{n.icon}{n.label}{n.to === '/conversations' && unreadMsgs > 0 && <span className="count">{unreadMsgs}</span>}</a>)}
         <div className="nav-lab">Workspace</div>
         <a href="#/settings" className={seg === 'settings' ? 'on' : ''}><LuSettings />Settings</a>
       </nav>
@@ -102,14 +121,20 @@ function Shell() {
         <GlobalSearch />
         <Bell />
       </header>
-      <main className="page" key={path}>{page}</main>
+      <main className={`page${seg === 'emails' && path.split('/')[2] ? ' wide' : ''}`} key={path}>{page}</main>
     </div>
   </div>;
 }
 
 function App() {
-  const s = useStore();
-  useEffect(() => { s.boot(); }, []);
+  const s = useStore(); const { path } = useRoute();
+  const pub = path.startsWith('/book/') || path.startsWith('/doc/');
+  useEffect(() => { s.onEvent = fire; startRunner(); if (pub) s.bootPublic(); else s.boot(); }, []);
+  useEffect(() => { if (!pub && s.status === 'ready' && !s.me) s.boot(); }, [pub]);
+  if (pub) {
+    if (s.status === 'booting') return <div className="boot"><div className="spinner" aria-label="Loading" /></div>;
+    return path.startsWith('/book/') ? <BookingPage slug={path.split('/')[2]} /> : <DocPublic token={path.split('/')[2]} />;
+  }
   if (s.status === 'booting') return <div className="boot"><div className="spinner" aria-label="Loading" /></div>;
   if (s.status === 'signed-out') return <Login />;
   if (s.needsPassword) return <SetPassword />;

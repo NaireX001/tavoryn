@@ -18,10 +18,11 @@ interface Adapter {
   update<T extends TableName>(t: T, id: string, patch: Partial<Tables[T]>): Promise<void>;
   remove(t: TableName, ids: string[]): Promise<void>;
   invite?(email: string, full_name: string, role: string, title: string): Promise<string>;
+  invoke?(fn: string, body: any): Promise<any>;
   realtime?(onChange: (t: TableName, kind: 'INSERT' | 'UPDATE' | 'DELETE', row: any) => void): void;
 }
 
-const LS_KEY = 'tavoryn-crm-demo-v1';
+const LS_KEY = 'tavoryn-crm-demo-v2';
 class DemoAdapter implements Adapter {
   mode = 'demo' as const;
   private db!: DB;
@@ -91,6 +92,7 @@ class SupabaseAdapter implements Adapter {
     const r = await sb.functions.invoke('invite-user', { body: { email, full_name, role, title, redirectTo: location.origin } });
     if (r.error) throw new Error(r.error.message); return r.data.id as string;
   }
+  async invoke(fn: string, body: any) { const sb = await this.client(); const r = await sb.functions.invoke(fn, { body }); if (r.error) throw new Error(r.error.message); return r.data; }
   async realtime(onChange: (t: TableName, kind: any, row: any) => void) {
     const sb = await this.client();
     sb.channel('crm').on('postgres_changes', { event: '*', schema: 'public' }, (p: any) => {
@@ -145,6 +147,17 @@ class Store {
     else if (i >= 0) list[i] = { ...list[i], ...row }; else list.push(row);
     (this.db as any)[t] = [...list]; this.emit();
   }
+  /* public pages (booking, proposal/invoice links) need data without a login.
+     Demo: read the local copy. Live: these pages call public Edge Functions instead. */
+  async bootPublic() {
+    try { if (this.mode === 'demo') this.db = await this.adapter.load(); this.status = 'ready'; } catch (e: any) { this.status = 'error'; this.error = e.message; }
+    this.emit();
+  }
+  async call(fn: string, body: any) { if (!this.adapter.invoke) throw new Error('Not available in demo mode'); return this.adapter.invoke(fn, body); }
+  async sendEmail(messageId: string) {
+    try { await this.call('send-email', { message_id: messageId }); }
+    catch (e: any) { this.update('messages', messageId, { status: 'failed' }); this.toast(`Email not sent: ${e.message}`, 'err'); }
+  }
   async signIn(email: string, pw: string) { await this.adapter.signIn(email, pw); this.status = 'booting'; this.emit(); await this.boot(); }
   needsPassword = /type=(invite|recovery)/.test(location.hash);
   async setPassword(pw: string) { await this.adapter.updatePassword(pw); this.needsPassword = false; this.emit(); location.hash = '/dashboard'; }
@@ -152,9 +165,22 @@ class Store {
   resetDemo() { DemoAdapter.reset(); location.reload(); }
 
   /* ---- writes (optimistic: update the screen first, roll back if the server refuses) ---- */
+  /* domain events for automations: who listens is decided in automation/engine.ts */
+  onEvent: ((type: any, p: any) => void) | null = null;
+  quiet = false; // set while importing so a CSV doesn't enrol hundreds of contacts
+  private hooks(t: TableName, before: any, after: any) {
+    const f = this.onEvent; if (!f || this.quiet) return;
+    if (t === 'contacts' && !before) f('contact_created', { contact_id: after.id });
+    if (t === 'contacts' && after.tags) for (const tag of after.tags as string[]) if (!before || !(before.tags || []).includes(tag)) f('tag_added', { contact_id: after.id, tag });
+    if (t === 'opportunities' && after.stage_id && (!before || before.stage_id !== after.stage_id)) f('stage_changed', { contact_id: after.contact_id ?? before?.contact_id, opportunity_id: after.id, stage_id: after.stage_id, pipeline_id: after.pipeline_id ?? before?.pipeline_id });
+    if (t === 'opportunities' && after.status === 'won' && before?.status !== 'won') f('opportunity_won', { contact_id: after.contact_id ?? before?.contact_id, opportunity_id: after.id, pipeline_id: after.pipeline_id ?? before?.pipeline_id });
+    if (t === 'appointments' && !before && after.status !== 'cancelled') f('appointment_booked', { contact_id: after.contact_id, calendar_id: after.calendar_id, appointment_id: after.id });
+    if (t === 'messages' && !before && after.direction === 'in') f('message_received', { contact_id: after.contact_id });
+  }
   async insert<T extends TableName>(t: T, rows: Tables[T] | Tables[T][]) {
     const arr = Array.isArray(rows) ? rows : [rows];
     (this.db as any)[t] = [...this.db[t], ...arr]; this.emit();
+    for (const r of arr) this.hooks(t, null, r);
     try { await this.adapter.insert(t, arr); }
     catch (e: any) { const ids = arr.map((r: any) => r.id); (this.db as any)[t] = (this.db[t] as any[]).filter(x => !ids.includes(x.id)); this.emit(); this.toast(`Couldn't save: ${e.message}`, 'err'); throw e; }
     return arr;
@@ -162,6 +188,7 @@ class Store {
   async update<T extends TableName>(t: T, id: string, patch: Partial<Tables[T]>) {
     const list = this.db[t] as any[]; const i = list.findIndex(x => x.id === id); if (i < 0) return;
     const before = list[i]; const next = [...list]; next[i] = { ...before, ...patch }; (this.db as any)[t] = next; this.emit();
+    this.hooks(t, before, { ...before, ...patch });
     try { await this.adapter.update(t, id, patch); }
     catch (e: any) { const l = [...(this.db[t] as any[])]; const j = l.findIndex(x => x.id === id); if (j >= 0) l[j] = before; (this.db as any)[t] = l; this.emit(); this.toast(`Couldn't save: ${e.message}`, 'err'); }
   }
@@ -170,6 +197,7 @@ class Store {
   updateSoon<T extends TableName>(t: T, id: string, patch: Partial<Tables[T]>) {
     const list = this.db[t] as any[]; const i = list.findIndex(x => x.id === id); if (i < 0) return;
     const next = [...list]; next[i] = { ...list[i], ...patch }; (this.db as any)[t] = next; this.emit();
+    this.hooks(t, list[i], next[i]);
     const k = t + ':' + id; const p = this.pending.get(k);
     if (p) clearTimeout(p.timer);
     const merged = { ...(p?.patch || {}), ...patch };
@@ -194,6 +222,7 @@ class Store {
     this.db = await this.adapter.load(); this.emit();
   }
   get settings() { return this.db.settings[0] || { id: 'workspace', company_name: 'TAVORYN', currency: 'GBP', intake_pipeline_id: null, created_at: now() }; }
+  myNotifications() { return this.db.notifications.filter(n => n.user_id === this.me?.id).sort((a, b) => b.created_at.localeCompare(a.created_at)); }
 }
 
 export const uid = () => crypto.randomUUID();

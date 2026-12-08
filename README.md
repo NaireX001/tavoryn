@@ -2,8 +2,9 @@
 
 TAVORYN's own CRM for managing every lead through to a converted client. Internal use only: team accounts are created by an admin, and there is no public sign-up.
 
-**Phase 1 (this release):** contacts, multiple editable pipelines, tasks, team logins with roles, and a dashboard.
-**Phase 2:** calendars and booking, plus the email template builder. **Phase 3:** automations, proposals and invoices.
+**Built so far:** contacts, multiple editable pipelines, tasks, team logins with roles, a dashboard, conversations (inbox), calendars with public booking pages, an email template builder (blocks, merge fields, upload-and-slice your own design, AI writing), automations (triggers, waits, wait-for-reply, if/else, tags, tasks, team alerts, pipeline moves), and proposals and invoices with a client view for accepting and paying.
+
+**Switched on in the Supabase step:** real email sending (Resend), the server-side automation runner, public booking and document pages for logged-out visitors, AI email writing (Claude API), and card payments (Stripe). In demo mode all of these work in the browser with sample data; emails are logged rather than sent.
 
 ## Stack
 

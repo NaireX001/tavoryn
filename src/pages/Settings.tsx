@@ -163,6 +163,18 @@ function Workspace() {
       {!ok && <p className="muted" style={{ margin: 0 }}>Only admins can change workspace settings.</p>}
     </div>
     <div className="card stack">
+      <h3>Emails, proposals & invoices</h3>
+      <div className="grid2">
+        <label className="field"><span>Send emails as (name)</span><input className="input" disabled={!ok} value={st.sender_name || ''} onChange={e => s.updateSoon('settings', 'workspace', { sender_name: e.target.value })} /></label>
+        <label className="field"><span>From address</span><input className="input" disabled={!ok} value={st.sender_email || ''} placeholder="hello@tavoryn.com" onChange={e => s.updateSoon('settings', 'workspace', { sender_email: e.target.value })} /></label>
+        <label className="field"><span>Business address (on invoices and email footers)</span><input className="input" disabled={!ok} value={st.address || ''} onChange={e => s.updateSoon('settings', 'workspace', { address: e.target.value })} /></label>
+        <label className="field"><span>Default time zone</span><select className="select" disabled={!ok} value={st.timezone || 'Europe/London'} onChange={e => s.update('settings', 'workspace', { timezone: e.target.value })}>{['Europe/London', 'Africa/Lagos', 'America/New_York', 'America/Los_Angeles', 'Asia/Dubai', 'Australia/Sydney', 'UTC'].map(t => <option key={t}>{t}</option>)}</select></label>
+        <label className="field"><span>Default VAT / tax %</span><input className="input" type="number" min="0" max="50" disabled={!ok} value={st.tax_rate ?? 20} onChange={e => s.updateSoon('settings', 'workspace', { tax_rate: +e.target.value })} /></label>
+        <label className="field"><span>Number prefix</span><input className="input" disabled={!ok} value={st.invoice_prefix || 'TAV'} onChange={e => s.updateSoon('settings', 'workspace', { invoice_prefix: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} /></label>
+      </div>
+      <label className="field"><span>How to pay (shown on invoices)</span><textarea className="textarea" disabled={!ok} value={st.payment_details || ''} onChange={e => s.updateSoon('settings', 'workspace', { payment_details: e.target.value })} /></label>
+    </div>
+    <div className="card stack">
       <div className="row"><h3>Database connection</h3><span className={`badge sp ${s.mode === 'live' ? 'good' : 'warn'}`}>{s.mode === 'live' ? 'Live · Supabase' : 'Demo mode'}</span></div>
       {s.mode === 'demo' ? <>
         <p className="muted" style={{ margin: 0 }}>Everything you see is sample data stored only in this browser. To go live, create a Supabase project, run <code>supabase/schema.sql</code>, then put the project URL and anon key in <code>config.js</code>. The README has the steps.</p>

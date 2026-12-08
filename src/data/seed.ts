@@ -1,5 +1,6 @@
 import { DB, Contact, Opportunity, Task, Activity, Note, Stage } from './types';
-import { SERVICES, SOURCES } from './types';
+import { SERVICES, SOURCES, Calendar, Appointment, Message, EmailTemplate, Automation, Doc, Weekday } from './types';
+import { STARTERS } from '../email/starters';
 
 const uid = () => crypto.randomUUID();
 const DAY = 864e5;
@@ -103,6 +104,57 @@ export function seed(): DB {
     const s = stages.find(x => x.id === o.stage_id)!;
     activities.push({ id: uid(), contact_id: o.contact_id, opportunity_id: o.id, type: 'stage_changed', summary: `Moved to ${s.name}`, actor_id: profiles[i % 5].id, created_at: o.stage_changed_at });
   });
-  const settings = [{ id: 'workspace', company_name: 'TAVORYN', currency: 'GBP', intake_pipeline_id: sales.id, created_at: now }];
-  return { profiles, settings, field_defs, pipelines, stages, contacts, opportunities, tasks, notes, activities };
+  const settings = [{ id: 'workspace', company_name: 'TAVORYN', currency: 'GBP', intake_pipeline_id: sales.id, created_at: now, sender_name: 'TAVORYN', sender_email: 'hello@tavoryn.com', address: 'TAVORYN Ltd · London, United Kingdom', tax_rate: 20, invoice_prefix: 'TAV', payment_details: 'Pay by card using the button on this invoice, or by bank transfer using the details we send you.', timezone: 'Europe/London' }];
+
+  /* ---------- phase 2 & 3 demo data ---------- */
+  const email_templates: EmailTemplate[] = STARTERS.filter(x => x.name !== 'Blank').map((t, i) => ({ id: uid(), name: t.name, subject: t.subject, preheader: t.preheader, design: t.design(), category: t.category, created_by: me.id, created_at: ago(30 - i), updated_at: ago(10 - i) }));
+  const tpl = (n: string) => email_templates.find(t => t.name === n)!.id;
+  const week = (ranges: { start: string; end: string }[], days: Weekday[]) => Object.fromEntries((['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as Weekday[]).map(d => [d, days.includes(d) ? ranges : []])) as Calendar['availability'];
+  const calendars: Calendar[] = [
+    { id: uid(), name: 'Discovery call', slug: 'discovery-call', description: 'A free 30-minute call to talk through your goals and how TAVORYN can help.', owner_id: me.id, color: '#ec7a22', active: true, duration: 30, buffer: 10, min_notice_hours: 4, max_days_ahead: 30, slot_step: 30, availability: week([{ start: '09:00', end: '12:30' }, { start: '14:00', end: '17:30' }], ['mon', 'tue', 'wed', 'thu', 'fri']), timezone: 'Europe/London', location_type: 'google_meet', location_value: 'https://meet.google.com/tav-oryn-call', questions: [{ id: uid(), label: 'What would you like help with?', required: true }, { id: uid(), label: 'Your website (if you have one)', required: false }], pipeline_id: sales.id, stage_id: stages.find(x => x.pipeline_id === sales.id && x.name === 'Discovery call')!.id, confirmation_template_id: tpl('Discovery call booked'), created_at: ago(60) },
+    { id: uid(), name: 'Project kickoff', slug: 'project-kickoff', description: 'A 60-minute kickoff for new clients: goals, access, timeline and next steps.', owner_id: profiles[1].id, color: '#4aa3df', active: true, duration: 60, buffer: 15, min_notice_hours: 24, max_days_ahead: 45, slot_step: 30, availability: week([{ start: '10:00', end: '16:00' }], ['tue', 'wed', 'thu']), timezone: 'Europe/London', location_type: 'zoom', location_value: 'https://zoom.us/j/0000000000', questions: [], pipeline_id: null, stage_id: null, confirmation_template_id: null, created_at: ago(50) },
+  ];
+  const at = (dayOffset: number, h: number, m = 0) => { const d = new Date(); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0); return d; };
+  const appointments: Appointment[] = [[-6, 10], [-3, 15], [-1, 11], [0, 14], [1, 10], [1, 15], [2, 11], [3, 16], [6, 9]].map(([dd, h], i) => {
+    const cal = calendars[i % 3 === 2 ? 1 : 0]; const st = at(dd, h, i % 2 ? 30 : 0); const c = contacts[(i * 3) % contacts.length];
+    return { id: uid(), calendar_id: cal.id, contact_id: c.id, assignee_id: cal.owner_id, title: `${cal.name} · ${c.first_name} ${c.last_name}`, start_at: st.toISOString(), end_at: new Date(+st + cal.duration * 6e4).toISOString(), status: dd < 0 ? (i === 1 ? 'no_show' : 'completed') : 'booked', location: cal.location_value, notes: '', answers: {}, source: i % 2 ? 'manual' : 'booking_page', created_at: ago(8 - i) } as Appointment;
+  });
+  const messages: Message[] = [];
+  contacts.slice(0, 8).forEach((c, i) => {
+    messages.push({ id: uid(), contact_id: c.id, direction: 'out', channel: 'email', subject: `Thanks for reaching out, ${c.first_name}`, body: `Hi ${c.first_name}, thanks for getting in touch about ${c.service}. Someone from the team will reply within one working day.`, html: '', status: 'opened', template_id: tpl('Thanks for your enquiry'), automation_id: null, sent_by: null, read: true, created_at: ago(i + 2, 2) });
+    if (i % 2 === 0) messages.push({ id: uid(), contact_id: c.id, direction: 'in', channel: i % 4 === 0 ? 'whatsapp' : 'email', subject: i % 4 === 0 ? '' : `Re: Thanks for reaching out, ${c.first_name}`, body: ['Thanks! Could we do a call on Thursday?', 'Great, what does a typical website project cost?', 'Can you send over a few examples of your work?', 'We need it live before March, is that doable?'][i / 2], html: '', status: 'received', template_id: null, automation_id: null, sent_by: null, read: i > 3, created_at: ago(i + 1, i) });
+    if (i === 2) messages.push({ id: uid(), contact_id: c.id, direction: 'out', channel: 'email', subject: 'Examples of our work', body: 'Of course, here are three recent projects: tavoryn.com/work', html: '', status: 'delivered', template_id: null, automation_id: null, sent_by: me.id, read: true, created_at: ago(2) });
+  });
+  const salesStage = (n: string) => stages.find(x => x.pipeline_id === sales.id && x.name === n)!.id;
+  const S = (type: string, config: any = {}, yes?: any[], no?: any[]) => ({ id: uid(), type, config, ...(yes ? { yes } : {}), ...(no ? { no } : {}) });
+  const automations: Automation[] = [
+    { id: uid(), name: 'New website lead: welcome and follow-up', active: true, trigger: { type: 'lead_form', config: {} }, created_by: me.id, created_at: ago(20), updated_at: ago(3), steps: [
+      S('send_email', { template_id: tpl('Thanks for your enquiry') }),
+      S('create_task', { title: 'Reply to {{contact.first_name}} ({{contact.company}})', due_hours: 1, assignee: 'owner', priority: 'high' }),
+      S('wait_reply', { amount: 2, unit: 'days', who: 'contact' }, [S('add_tag', { tag: 'engaged' })], [S('send_email', { template_id: tpl('Proposal follow-up') }), S('notify', { user: 'owner', text: '{{contact.full_name}} hasn\'t replied in 2 days. Worth a call?' })]),
+    ] },
+    { id: uid(), name: 'Client message not answered: alert the team', active: true, trigger: { type: 'message_received', config: {} }, created_by: me.id, created_at: ago(18), updated_at: ago(2), steps: [
+      S('wait_reply', { amount: 2, unit: 'hours', who: 'team' }, [], [S('notify', { user: 'owner', text: '{{contact.full_name}} messaged 2 hours ago and is still waiting for a reply.' }), S('create_task', { title: 'Reply to {{contact.first_name}} now', due_hours: 0.5, assignee: 'owner', priority: 'urgent' })]),
+    ] },
+    { id: uid(), name: 'Discovery call booked: confirm and move deal', active: true, trigger: { type: 'appointment_booked', config: { calendar_id: calendars[0].id } }, created_by: me.id, created_at: ago(15), updated_at: ago(5), steps: [
+      S('move_opp', { pipeline_id: sales.id, stage_id: salesStage('Discovery call') }),
+      S('add_tag', { tag: 'call-booked' }),
+      S('notify', { user: 'owner', text: '{{contact.full_name}} booked a discovery call.' }),
+    ] },
+    { id: uid(), name: 'Deal won: start delivery', active: false, trigger: { type: 'opportunity_won', config: { pipeline_id: sales.id } }, created_by: me.id, created_at: ago(12), updated_at: ago(12), steps: [
+      S('add_tag', { tag: 'client' }), S('create_task', { title: 'Book the kickoff call with {{contact.first_name}}', due_hours: 24, assignee: 'owner', priority: 'high' }),
+    ] },
+  ];
+  const tok = () => uid().replace(/-/g, '').slice(0, 20);
+  const items = (k: number) => [{ id: uid(), description: 'Website design (5 pages)', qty: 1, price: 1800 + k * 200 }, { id: uid(), description: 'SEO setup and Google Business Profile', qty: 1, price: 450 }, { id: uid(), description: 'Monthly care plan', qty: 3, price: 120 }];
+  const documents: Doc[] = [
+    { id: uid(), kind: 'proposal', number: 'TAV-P-0001', title: 'Website redesign and local SEO', contact_id: contacts[3].id, opportunity_id: opportunities[3].id, intro: 'Thank you for the chance to work together. Below is the scope we discussed: a fast, modern website that brings in enquiries, set up so Google can find you.', items: items(0), tax_rate: 20, discount: 0, currency: 'GBP', terms: '50% deposit to start, 50% on launch. Includes two rounds of revisions. Valid for 30 days.', status: 'sent', issue_date: ago(4), due_date: ahead(26), token: tok(), accepted_name: '', accepted_at: null, paid_at: null, created_by: me.id, created_at: ago(4), updated_at: ago(4) },
+    { id: uid(), kind: 'invoice', number: 'TAV-0001', title: 'Website build: deposit', contact_id: contacts[5].id, opportunity_id: opportunities[5].id, intro: '', items: [{ id: uid(), description: 'Website build: 50% deposit', qty: 1, price: 1400 }], tax_rate: 20, discount: 0, currency: 'GBP', terms: 'Payment due within 14 days.', status: 'paid', issue_date: ago(20), due_date: ago(6), token: tok(), accepted_name: '', accepted_at: null, paid_at: ago(9), created_by: me.id, created_at: ago(20), updated_at: ago(9) },
+    { id: uid(), kind: 'invoice', number: 'TAV-0002', title: 'CRM setup', contact_id: contacts[2].id, opportunity_id: null, intro: '', items: [{ id: uid(), description: 'GoHighLevel CRM setup and pipeline build', qty: 1, price: 950 }, { id: uid(), description: 'Automation workflows', qty: 3, price: 150 }], tax_rate: 20, discount: 100, currency: 'GBP', terms: 'Payment due within 14 days.', status: 'sent', issue_date: ago(18), due_date: ago(4), token: tok(), accepted_name: '', accepted_at: null, paid_at: null, created_by: me.id, created_at: ago(18), updated_at: ago(18) },
+  ];
+  const notifications = [
+    { id: uid(), user_id: me.id, text: `${contacts[0].first_name} ${contacts[0].last_name} replied on WhatsApp.`, link: `/conversations?c=${contacts[0].id}`, read: false, created_at: ago(0, 2) },
+    { id: uid(), user_id: me.id, text: `${contacts[3].first_name} ${contacts[3].last_name} booked a discovery call.`, link: `/contacts/${contacts[3].id}`, read: true, created_at: ago(1) },
+  ];
+  return { profiles, settings, field_defs, pipelines, stages, contacts, opportunities, tasks, notes, activities, calendars, appointments, messages, email_templates, automations, automation_runs: [], documents, notifications };
 }

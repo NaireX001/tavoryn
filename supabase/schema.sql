@@ -183,6 +183,129 @@ begin
   end loop;
 end $$;
 
+
+-- =====================================================================
+-- Phase 2 & 3: calendars, conversations, email templates, automations,
+-- proposals & invoices, in-app alerts
+-- =====================================================================
+alter table public.settings add column if not exists sender_name text default 'TAVORYN';
+alter table public.settings add column if not exists sender_email text default '';
+alter table public.settings add column if not exists address text default '';
+alter table public.settings add column if not exists tax_rate numeric(5,2) default 20;
+alter table public.settings add column if not exists invoice_prefix text default 'TAV';
+alter table public.settings add column if not exists payment_details text default '';
+alter table public.settings add column if not exists timezone text default 'Europe/London';
+
+create table if not exists public.email_templates (
+  id uuid primary key default gen_random_uuid(),
+  name text not null, subject text not null default '', preheader text not null default '',
+  design jsonb not null default '{}'::jsonb, category text not null default 'Other',
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+
+create table if not exists public.calendars (
+  id uuid primary key default gen_random_uuid(),
+  name text not null, slug text not null unique, description text not null default '',
+  owner_id uuid references public.profiles(id) on delete set null, color text not null default '#ec7a22', active boolean not null default true,
+  duration int not null default 30, buffer int not null default 0, min_notice_hours int not null default 4, max_days_ahead int not null default 30, slot_step int not null default 30,
+  availability jsonb not null default '{}'::jsonb, timezone text not null default 'Europe/London',
+  location_type text not null default 'google_meet', location_value text not null default '', questions jsonb not null default '[]'::jsonb,
+  pipeline_id uuid references public.pipelines(id) on delete set null, stage_id uuid references public.stages(id) on delete set null,
+  confirmation_template_id uuid references public.email_templates(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.appointments (
+  id uuid primary key default gen_random_uuid(),
+  calendar_id uuid not null references public.calendars(id) on delete cascade,
+  contact_id uuid references public.contacts(id) on delete set null,
+  assignee_id uuid references public.profiles(id) on delete set null,
+  title text not null default '', start_at timestamptz not null, end_at timestamptz not null,
+  status text not null default 'booked' check (status in ('booked','confirmed','completed','no_show','cancelled')),
+  location text not null default '', notes text not null default '', answers jsonb not null default '{}'::jsonb,
+  source text not null default 'manual', created_at timestamptz not null default now()
+);
+create index if not exists appointments_start_idx on public.appointments (start_at);
+
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  contact_id uuid not null references public.contacts(id) on delete cascade,
+  direction text not null check (direction in ('in','out')), channel text not null default 'email',
+  subject text not null default '', body text not null default '', html text not null default '',
+  status text not null default 'queued', template_id uuid references public.email_templates(id) on delete set null,
+  automation_id uuid, sent_by uuid references public.profiles(id) on delete set null, read boolean not null default false,
+  provider_id text, created_at timestamptz not null default now()
+);
+create index if not exists messages_contact_idx on public.messages (contact_id, created_at desc);
+
+create table if not exists public.automations (
+  id uuid primary key default gen_random_uuid(),
+  name text not null, active boolean not null default false,
+  trigger jsonb not null default '{"type":"manual","config":{}}'::jsonb, steps jsonb not null default '[]'::jsonb,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create table if not exists public.automation_runs (
+  id uuid primary key default gen_random_uuid(),
+  automation_id uuid not null references public.automations(id) on delete cascade,
+  contact_id uuid references public.contacts(id) on delete cascade,
+  opportunity_id uuid references public.opportunities(id) on delete set null,
+  status text not null default 'running' check (status in ('running','waiting','done','failed','stopped')),
+  queue jsonb not null default '[]'::jsonb, wake_at timestamptz, wait_for text, context jsonb not null default '{}'::jsonb,
+  log jsonb not null default '[]'::jsonb, created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create index if not exists runs_due_idx on public.automation_runs (status, wake_at);
+
+create table if not exists public.documents (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('proposal','invoice')), number text not null, title text not null default '',
+  contact_id uuid references public.contacts(id) on delete set null, opportunity_id uuid references public.opportunities(id) on delete set null,
+  intro text not null default '', items jsonb not null default '[]'::jsonb, tax_rate numeric(5,2) not null default 0, discount numeric(12,2) not null default 0,
+  currency text not null default 'GBP', terms text not null default '',
+  status text not null default 'draft' check (status in ('draft','sent','viewed','accepted','declined','paid','void')),
+  issue_date timestamptz not null default now(), due_date timestamptz, token text not null unique default encode(gen_random_bytes(12),'hex'),
+  accepted_name text not null default '', accepted_at timestamptz, paid_at timestamptz,
+  created_by uuid references public.profiles(id) on delete set null, created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  text text not null, link text not null default '', read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['email_templates','calendars','appointments','messages','automations','automation_runs','documents'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "team read" on public.%I', t);
+    execute format('create policy "team read" on public.%I for select to authenticated using (public.my_role() is not null)', t);
+    execute format('drop policy if exists "team write" on public.%I', t);
+    execute format('create policy "team write" on public.%I for insert to authenticated with check (public.my_role() is not null)', t);
+    execute format('drop policy if exists "team edit" on public.%I', t);
+    execute format('create policy "team edit" on public.%I for update to authenticated using (public.my_role() is not null)', t);
+    execute format('drop policy if exists "managers delete" on public.%I', t);
+    execute format('create policy "managers delete" on public.%I for delete to authenticated using (public.my_role() in (''admin'',''manager''))', t);
+    begin execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when duplicate_object then null; end;
+  end loop;
+end $$;
+
+-- alerts: each person sees and clears only their own; anyone on the team can create one for a colleague
+alter table public.notifications enable row level security;
+drop policy if exists "own alerts" on public.notifications;
+create policy "own alerts" on public.notifications for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own alerts update" on public.notifications;
+create policy "own alerts update" on public.notifications for update to authenticated using (user_id = auth.uid());
+drop policy if exists "own alerts delete" on public.notifications;
+create policy "own alerts delete" on public.notifications for delete to authenticated using (user_id = auth.uid());
+drop policy if exists "team creates alerts" on public.notifications;
+create policy "team creates alerts" on public.notifications for insert to authenticated with check (public.my_role() is not null);
+do $$ begin alter publication supabase_realtime add table public.notifications; exception when duplicate_object then null; end $$;
+
 -- =====================================================================
 -- Starter pipelines (only if none exist yet)
 -- =====================================================================

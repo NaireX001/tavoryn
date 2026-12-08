@@ -8,6 +8,11 @@ import { Contact, FieldDef, SERVICES, SOURCES } from '../data/types';
 import { Avatar, PersonAvatar, Modal, TagInput, PeopleSelect, Empty, fullName, money, when, dateStr, useConfirm, Menu, profileName } from '../ui/kit';
 import { go } from '../ui/route';
 import { NewOppModal, TaskModal, OppDrawer, TaskRow } from '../ui/editors';
+import { Thread } from './Conversations';
+import { ApptModal, STATUS as APPT_STATUS } from './Calendars';
+import { newDoc, DOC_STATUS } from './Documents';
+import { fire, docTotalStr } from '../automation/engine';
+import { LuCalendarDays, LuMessageSquare, LuReceipt, LuZap, LuEllipsis } from 'react-icons/lu';
 
 /* ---------- custom field input ---------- */
 export function FieldInput({ def, value, onChange, cls = 'input' }: { def: FieldDef; value: string; onChange: (v: string) => void; cls?: string }) {
@@ -221,7 +226,7 @@ function ImportCsv({ onClose }: { onClose: () => void }) {
       if (c.email) existing.add(c.email.toLowerCase());
       out.push(c);
     }
-    for (let i = 0; i < out.length; i += 200) await s.insert('contacts', out.slice(i, i + 200));
+    s.quiet = true; try { for (let i = 0; i < out.length; i += 200) await s.insert('contacts', out.slice(i, i + 200)); } finally { s.quiet = false; }
     setDone({ added: out.length, skipped });
   };
   return <Modal title="Import contacts from CSV" onClose={onClose} wide footer={done ? <button className="btn primary" onClick={onClose}>Done</button> : rows ? <><button className="btn" onClick={() => setRows(null)}>Back</button><button className="btn primary" onClick={run}>Import {rows.length - 1} rows</button></> : <button className="btn" onClick={onClose}>Cancel</button>}>
@@ -253,7 +258,8 @@ function ImportCsv({ onClose }: { onClose: () => void }) {
 export function ContactDetail({ id }: { id: string }) {
   const s = useStore(); const confirm = useConfirm();
   const c = s.db.contacts.find(x => x.id === id);
-  const [tab, setTab] = useState<'activity' | 'opps' | 'tasks' | 'notes'>('activity');
+  const [tab, setTab] = useState<'activity' | 'messages' | 'opps' | 'appts' | 'docs' | 'tasks' | 'notes'>('activity');
+  const [booking, setBooking] = useState(false); const [enrolling, setEnrolling] = useState(false); const [openAppt, setOpenAppt] = useState<string | null>(null);
   const [note, setNote] = useState(''); const [newOpp, setNewOpp] = useState(false); const [newTask, setNewTask] = useState(false);
   const [openOpp, setOpenOpp] = useState<string | null>(null); const [openTask, setOpenTask] = useState<string | null>(null);
   const [showCustom, setShowCustom] = useState(true);
@@ -263,6 +269,9 @@ export function ContactDetail({ id }: { id: string }) {
   const tasks = s.db.tasks.filter(t => t.contact_id === c.id).sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || (a.due_at || '9').localeCompare(b.due_at || '9'));
   const notes = s.db.notes.filter(n => n.contact_id === c.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const acts = s.db.activities.filter(a => a.contact_id === c.id);
+  const appts = s.db.appointments.filter(a => a.contact_id === c.id).sort((a, b) => b.start_at.localeCompare(a.start_at));
+  const docs = s.db.documents.filter(d => d.contact_id === c.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
+
   const feed = [
     ...notes.map(n => ({ k: 'n' + n.id, at: n.created_at, ic: 'note', icon: <LuStickyNote />, body: <div className="note-box">{n.body}</div>, who: profileName(n.author_id), label: 'Note' })),
     ...acts.map(a => ({ k: 'a' + a.id, at: a.created_at, ic: a.type === 'stage_changed' ? 'stage' : a.type === 'won' ? 'won' : a.type.startsWith('task') ? 'task' : '', icon: a.type === 'won' ? <LuTrophy /> : a.type === 'stage_changed' ? <LuKanban /> : a.type.startsWith('task') ? <LuSquareCheckBig /> : <LuActivity />, body: <p>{a.summary}</p>, who: a.actor_id ? profileName(a.actor_id) : 'System', label: '' })),
@@ -282,7 +291,14 @@ export function ContactDetail({ id }: { id: string }) {
           <div className="quick">
             {c.email && <a className="btn sm" href={`mailto:${c.email}`} title={c.email}><LuMail />Email</a>}
             {c.phone && <a className="btn sm" href={`tel:${c.phone.replace(/\s/g, '')}`} title={c.phone}><LuPhone />Call</a>}
-            <button className="btn sm" onClick={() => setNewTask(true)}><LuSquareCheckBig />Task</button>
+            <button className="btn sm" onClick={() => setBooking(true)}><LuCalendarDays />Book</button>
+            <Menu button={o => <button className="btn sm icon" onClick={o} aria-label="More actions"><LuEllipsis /></button>}>{close => <>
+              <button onClick={() => { close(); setTab('messages'); }}><LuMessageSquare />Send a message</button>
+              <button onClick={() => { close(); setNewTask(true); }}><LuSquareCheckBig />Add a task</button>
+              <button onClick={async () => { close(); const d = newDoc('proposal', { contact_id: c.id, opportunity_id: opps.find(o => o.status === 'open')?.id || null, title: c.service ? `${c.service} for ${c.company || fullName(c)}` : 'Proposal' }); await s.insert('documents', d); go(`/documents/${d.id}`); }}><LuStickyNote />New proposal</button>
+              <button onClick={async () => { close(); const d = newDoc('invoice', { contact_id: c.id, opportunity_id: opps.find(o => o.status !== 'lost')?.id || null }); await s.insert('documents', d); go(`/documents/${d.id}`); }}><LuReceipt />New invoice</button>
+              <button onClick={() => { close(); setEnrolling(true); }}><LuZap />Add to an automation</button>
+            </>}</Menu>
           </div>
           <div className="row" style={{ gap: 18, marginTop: 4 }}>
             <div><div className="faint" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.08em' }}>Open</div><b className="num">{money(open)}</b></div>
@@ -314,7 +330,7 @@ export function ContactDetail({ id }: { id: string }) {
 
       <div className="stack rise" style={{ gap: 16 }}>
         <div className="tabs">
-          {([['activity', `Activity`], ['opps', `Opportunities (${opps.length})`], ['tasks', `Tasks (${tasks.filter(t => t.status !== 'done').length})`], ['notes', `Notes (${notes.length})`]] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+          {([['activity', `Activity`], ['messages', `Messages (${s.db.messages.filter(m => m.contact_id === c.id).length})`], ['opps', `Opportunities (${opps.length})`], ['appts', `Appointments (${appts.length})`], ['docs', `Proposals & invoices (${docs.length})`], ['tasks', `Tasks (${tasks.filter(t => t.status !== 'done').length})`], ['notes', `Notes (${notes.length})`]] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
         </div>
         {(tab === 'activity' || tab === 'notes') && <div className="card composer">
           <textarea className="textarea" placeholder={`Add a note about ${c.first_name || 'this contact'}…`} value={note} onChange={e => setNote(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addNote(); }} />
@@ -329,6 +345,17 @@ export function ContactDetail({ id }: { id: string }) {
             <div className="m"><span className="dot" style={{ background: st?.color }} />{p?.name} · {st?.name}{o.status !== 'open' && <span className={`badge ${o.status === 'won' ? 'good' : 'bad'}`}>{o.status}</span>}<span className="sp">{when(o.updated_at)}</span></div>
           </button>; }) : <Empty icon={<LuKanban />} title="No opportunities" text="Open one to track this contact in a pipeline." />}
         </div>}
+        {tab === 'messages' && <div className="card" style={{ padding: 0, overflow: 'hidden' }}><Thread c={c} /></div>}
+        {tab === 'appts' && <div className="stack">
+          <div className="row"><button className="btn primary sm sp" onClick={() => setBooking(true)}><LuPlus />Book appointment</button></div>
+          {appts.length ? appts.map(a => { const cal = s.db.calendars.find(k => k.id === a.calendar_id); return <div key={a.id} className="task" style={{ gridTemplateColumns: '6px minmax(0,1fr) auto' }} onClick={() => setOpenAppt(a.id)}>
+            <span style={{ width: 4, alignSelf: 'stretch', borderRadius: 4, background: cal?.color }} />
+            <div><b>{cal?.name || 'Appointment'}</b><div className="meta"><span>{new Date(a.start_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span className={`badge ${APPT_STATUS[a.status].cls}`} style={{ height: 20 }}>{APPT_STATUS[a.status].label}</span></div></div>
+            <PersonAvatar id={a.assignee_id} /></div>; }) : <Empty icon={<LuCalendarDays />} title="No appointments" />}
+        </div>}
+        {tab === 'docs' && <div className="stack">{docs.length ? docs.map(d => <a key={d.id} href={`#/documents/${d.id}`} className="task" style={{ gridTemplateColumns: '22px minmax(0,1fr) auto' }}>
+          {d.kind === 'proposal' ? <LuStickyNote style={{ width: 18, color: 'var(--info)' }} /> : <LuReceipt style={{ width: 18, color: 'var(--accent)' }} />}
+          <div><b>{d.number} · {d.title}</b><div className="meta"><span>{docTotalStr(d)}</span><span className={`badge ${DOC_STATUS[d.status].cls}`} style={{ height: 20 }}>{DOC_STATUS[d.status].label}</span><span>{when(d.created_at)}</span></div></div><span /></a>) : <Empty icon={<LuReceipt />} title="No proposals or invoices yet" text="Use the ⋯ menu above to create one." />}</div>}
         {tab === 'tasks' && <div className="stack">
           <div className="row"><button className="btn primary sm sp" onClick={() => setNewTask(true)}><LuPlus />New task</button></div>
           {tasks.length ? tasks.map(t => <TaskRow key={t.id} t={t} onOpen={() => setOpenTask(t.id)} />) : <Empty icon={<LuSquareCheckBig />} title="No tasks" />}
@@ -339,5 +366,11 @@ export function ContactDetail({ id }: { id: string }) {
     {newTask && <TaskModal preset={{ contact_id: c.id }} onClose={() => setNewTask(false)} />}
     {openTask && <TaskModal id={openTask} onClose={() => setOpenTask(null)} />}
     {openOpp && <OppDrawer id={openOpp} onClose={() => setOpenOpp(null)} />}
+    {booking && <ApptModal preset={{ contact_id: c.id }} onClose={() => setBooking(false)} />}
+    {openAppt && <ApptModal id={openAppt} onClose={() => setOpenAppt(null)} />}
+    {enrolling && <Modal title={`Add ${c.first_name || 'contact'} to an automation`} onClose={() => setEnrolling(false)}>
+      {s.db.automations.length ? <div className="list">{s.db.automations.map(a => <div key={a.id}><div style={{ minWidth: 0 }}><b style={{ fontSize: 13.5, display: 'block' }}>{a.name}</b><span className="faint" style={{ fontSize: 12 }}>{a.active ? 'On' : 'Off'} · {s.db.automation_runs.some(r => r.automation_id === a.id && r.contact_id === c.id && ['running', 'waiting'].includes(r.status)) ? 'already enrolled' : 'not enrolled'}</span></div>
+        <button className="btn sm sp" onClick={() => { if (s.mode !== 'demo') { s.toast('Live enrolment starts once the server runner is connected', 'err'); return; } fire('manual', { contact_id: c.id, automation_id: a.id }); s.toast('Added to automation'); setEnrolling(false); }}><LuZap />Add</button></div>)}</div> : <Empty icon={<LuZap />} title="No automations yet" action={<a className="btn" href="#/automations">Create one</a>} />}
+    </Modal>}
   </>;
 }
