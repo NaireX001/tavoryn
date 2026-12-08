@@ -178,9 +178,13 @@ function mock(kind,v){v=+v||0;const c=document.createElement('canvas');c.width=7
   if(v)g.restore();
   return c.toDataURL('image/jpeg',.85);}
 $$('img[data-mock]').forEach(im=>{im.src=mock(im.dataset.mock,im.dataset.v);});
-const PEEK_IMG={web:'img/web-peach-lily.jpg',app:'img/apps-case-01.jpg',crm:'img/crm-ghl-workflows.jpg',ai:'img/ai-thread-generator.jpg',social:'img/social-bonos-menu.jpg'};
 const peek=$('#peek'),peekImg=$('#peekImg');let peekOn=false,px=mx,py=my;const cache={};
-if(peek&&fine){$$('[data-peek]').forEach(r=>{r.addEventListener('pointerenter',()=>{const k=r.dataset.peek;cache[k]=cache[k]||PEEK_IMG[k]||mock(k);peekImg.src=cache[k];peekOn=true;});r.addEventListener('pointerleave',()=>{peekOn=false;});});}
+const PEEK_SRC={web:'img/peek-web.jpg',app:'img/peek-app.jpg',crm:'img/peek-crm.jpg',ai:'img/peek-ai.jpg',social:'img/peek-social.jpg'};const PEEK_PRE={};
+Object.entries(PEEK_SRC).forEach(([k,u])=>{const i=new Image();i.decoding='async';i.src=u;PEEK_PRE[k]=i;i.decode&&i.decode().catch(()=>{});});
+function peekShow(k,on){const i=PEEK_PRE[k];let want=k;peekWant=k;const go=()=>{if(peekWant!==want)return;peekImg.src=i?i.src:mock(k);on();};if(!i||i.complete)go();else{i.addEventListener('load',go,{once:true});i.addEventListener('error',()=>{if(peekWant===want){peekImg.src=mock(k);on();}},{once:true});}}
+let peekWant=null;
+
+if(peek&&fine){$$('[data-peek]').forEach(r=>{r.addEventListener('pointerenter',()=>{peekShow(r.dataset.peek,()=>{peekOn=true;});});r.addEventListener('pointerleave',()=>{peekWant=null;peekOn=false;});});}
 
 /* ---------- forms ---------- */
 const SVC_HASH={"svc-websites":"Website Design, Development & SEO","svc-apps":"Mobile & Web App Development","svc-crm":"CRM Solutions","svc-ai":"AI & Automation","svc-social":"Social Media Management & Advertising","audit":"Not Sure Yet"};

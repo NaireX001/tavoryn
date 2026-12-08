@@ -853,10 +853,15 @@ function mock(kind){
 const mockCache={};
 const peek=$('#peek'),peekImg=$('#peekImg');
 let peekOn=false,px=0,py=0,mx=innerWidth/2,my=innerHeight/2;
+const PEEK_SRC={web:'img/peek-web.jpg',app:'img/peek-app.jpg',crm:'img/peek-crm.jpg',ai:'img/peek-ai.jpg',social:'img/peek-social.jpg'};const PEEK_PRE={};
+Object.entries(PEEK_SRC).forEach(([k,u])=>{const i=new Image();i.decoding='async';i.src=u;PEEK_PRE[k]=i;i.decode&&i.decode().catch(()=>{});});
+function peekShow(k,on){const i=PEEK_PRE[k];let want=k;peekWant=k;const go=()=>{if(peekWant!==want)return;peekImg.src=i?i.src:mock(k);on();};if(!i||i.complete)go();else{i.addEventListener('load',go,{once:true});i.addEventListener('error',()=>{if(peekWant===want){peekImg.src=mock(k);on();}},{once:true});}}
+let peekWant=null;
+
 if(fine){
   $$('.work-row',workList).forEach(r=>{
-    r.addEventListener('pointerenter',()=>{const k=r.dataset.k;const REAL={app:'img/apps-case-01.jpg',crm:'img/crm-ghl-workflows.jpg',web:'img/web-peach-lily.jpg',social:'img/social-bonos-menu.jpg',ai:'img/ai-thread-generator.jpg'};if(!mockCache[k])mockCache[k]=REAL[k]||mock(k);peekImg.src=mockCache[k];peek.classList.toggle('is-real',!!REAL[k]);peekOn=true;});
-    r.addEventListener('pointerleave',()=>{peekOn=false;});
+    r.addEventListener('pointerenter',()=>{const k=r.dataset.k;peek.classList.add('is-real');peekShow(k,()=>{peekOn=true;});});
+    r.addEventListener('pointerleave',()=>{peekWant=null;peekOn=false;});
   });
 }
 
