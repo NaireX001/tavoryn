@@ -387,8 +387,20 @@ language sql security definer set search_path = public as $$
     order by updated_at limit max_rows for update skip locked)
   returning *;
 $$;
-revoke execute on function public.claim_events(int) from anon, authenticated;
-revoke execute on function public.claim_runs(int, uuid) from anon, authenticated;
+revoke execute on function public.claim_events(int) from public, anon, authenticated;
+revoke execute on function public.claim_runs(int, uuid) from public, anon, authenticated;
+revoke execute on function public.emit(text, jsonb) from public, anon, authenticated;
+grant execute on function public.claim_events(int) to service_role;
+grant execute on function public.claim_runs(int, uuid) to service_role;
+
+-- =====================================================================
+-- API access (this project does not expose new tables automatically)
+-- Row-level security above still decides what each person can see.
+-- =====================================================================
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant execute on function public.my_role() to authenticated;
 
 -- =====================================================================
 -- Starter pipelines (only if none exist yet)
