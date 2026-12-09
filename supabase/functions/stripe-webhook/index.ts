@@ -1,9 +1,18 @@
 // @ts-nocheck
 // Generated from server/stripe-webhook.ts by build-functions.mjs. Edit the source, not this file.
 // server/_shared/core.ts
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2";
 var env = (k) => Deno.env.get(k) || "";
-var admin = () => createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+var secretKey = () => {
+  if (env("SUPABASE_SERVICE_ROLE_KEY")) return env("SUPABASE_SERVICE_ROLE_KEY");
+  try {
+    const k = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}");
+    return k.default || Object.values(k)[0] || "";
+  } catch {
+    return "";
+  }
+};
+var admin = () => createClient(env("SUPABASE_URL"), secretKey(), { auth: { persistSession: false } });
 var now = () => (/* @__PURE__ */ new Date()).toISOString();
 var docTotals = (d) => {
   const sub = (d.items || []).reduce((a, i) => a + i.qty * i.price, 0);

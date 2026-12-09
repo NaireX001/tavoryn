@@ -1,12 +1,14 @@
 // Shared helpers for TAVORYN CRM server functions (Supabase Edge Functions, Deno).
 // Bundled into each function by build-functions.mjs, so every function is one file.
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { renderEmail, toText, fill, MergeCtx } from '../../src/email/render';
 import type { EmailTemplate } from '../../src/data/types';
 
 declare const Deno: any;
 export const env = (k: string) => Deno.env.get(k) || '';
-export const admin = () => createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+// works with both the legacy service_role key and the newer sb_secret_ keys
+export const secretKey = () => { if (env('SUPABASE_SERVICE_ROLE_KEY')) return env('SUPABASE_SERVICE_ROLE_KEY'); try { const k = JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}'); return k.default || Object.values(k)[0] || ''; } catch { return ''; } };
+export const admin = () => createClient(env('SUPABASE_URL'), secretKey(), { auth: { persistSession: false } });
 
 export const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
 export const json = (data: any, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -32,7 +34,7 @@ export const fnUrl = (name: string) => `${env('SUPABASE_URL')}/functions/v1/${na
 
 /* ---------- unsubscribe links: signed so nobody can unsubscribe someone else ---------- */
 async function hmac(text: string) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env('SUPABASE_SERVICE_ROLE_KEY')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secretKey()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
   return [...new Uint8Array(sig)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
 }

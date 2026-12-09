@@ -1,9 +1,18 @@
 // @ts-nocheck
 // Generated from server/inbound-email.ts by build-functions.mjs. Edit the source, not this file.
 // server/_shared/core.ts
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2";
 var env = (k) => Deno.env.get(k) || "";
-var admin = () => createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+var secretKey = () => {
+  if (env("SUPABASE_SERVICE_ROLE_KEY")) return env("SUPABASE_SERVICE_ROLE_KEY");
+  try {
+    const k = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}");
+    return k.default || Object.values(k)[0] || "";
+  } catch {
+    return "";
+  }
+};
+var admin = () => createClient(env("SUPABASE_URL"), secretKey(), { auth: { persistSession: false } });
 var CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 var json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 var now = () => (/* @__PURE__ */ new Date()).toISOString();

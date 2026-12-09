@@ -1,15 +1,24 @@
 // @ts-nocheck
 // Generated from server/unsubscribe.ts by build-functions.mjs. Edit the source, not this file.
 // server/_shared/core.ts
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2";
 var env = (k) => Deno.env.get(k) || "";
-var admin = () => createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+var secretKey = () => {
+  if (env("SUPABASE_SERVICE_ROLE_KEY")) return env("SUPABASE_SERVICE_ROLE_KEY");
+  try {
+    const k = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}");
+    return k.default || Object.values(k)[0] || "";
+  } catch {
+    return "";
+  }
+};
+var admin = () => createClient(env("SUPABASE_URL"), secretKey(), { auth: { persistSession: false } });
 async function settings(sb = admin()) {
   const { data } = await sb.from("settings").select("*").eq("id", "workspace").single();
   return data || { company_name: "TAVORYN", currency: "GBP" };
 }
 async function hmac(text) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env("SUPABASE_SERVICE_ROLE_KEY")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secretKey()), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
   return [...new Uint8Array(sig)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
 }

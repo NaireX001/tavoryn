@@ -53,7 +53,7 @@ class DemoAdapter implements Adapter {
 }
 
 declare global { interface Window { TAVORYN_CONFIG?: { supabaseUrl?: string; supabaseAnonKey?: string } } }
-const SUPABASE_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const SUPABASE_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 class SupabaseAdapter implements Adapter {
   mode = 'live' as const;
