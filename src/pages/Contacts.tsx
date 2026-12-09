@@ -370,7 +370,7 @@ export function ContactDetail({ id }: { id: string }) {
     {openAppt && <ApptModal id={openAppt} onClose={() => setOpenAppt(null)} />}
     {enrolling && <Modal title={`Add ${c.first_name || 'contact'} to an automation`} onClose={() => setEnrolling(false)}>
       {s.db.automations.length ? <div className="list">{s.db.automations.map(a => <div key={a.id}><div style={{ minWidth: 0 }}><b style={{ fontSize: 13.5, display: 'block' }}>{a.name}</b><span className="faint" style={{ fontSize: 12 }}>{a.active ? 'On' : 'Off'} · {s.db.automation_runs.some(r => r.automation_id === a.id && r.contact_id === c.id && ['running', 'waiting'].includes(r.status)) ? 'already enrolled' : 'not enrolled'}</span></div>
-        <button className="btn sm sp" onClick={() => { if (s.mode !== 'demo') { s.toast('Live enrolment starts once the server runner is connected', 'err'); return; } fire('manual', { contact_id: c.id, automation_id: a.id }); s.toast('Added to automation'); setEnrolling(false); }}><LuZap />Add</button></div>)}</div> : <Empty icon={<LuZap />} title="No automations yet" action={<a className="btn" href="#/automations">Create one</a>} />}
+        <button className="btn sm sp" onClick={() => { fire('manual', { contact_id: c.id, automation_id: a.id }); s.toast('Added to automation'); setEnrolling(false); }}><LuZap />Add</button></div>)}</div> : <Empty icon={<LuZap />} title="No automations yet" action={<a className="btn" href="#/automations">Create one</a>} />}
     </Modal>}
   </>;
 }

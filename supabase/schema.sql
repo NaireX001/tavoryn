@@ -306,6 +306,90 @@ drop policy if exists "team creates alerts" on public.notifications;
 create policy "team creates alerts" on public.notifications for insert to authenticated with check (public.my_role() is not null);
 do $$ begin alter publication supabase_realtime add table public.notifications; exception when duplicate_object then null; end $$;
 
+
+-- =====================================================================
+-- Automations on the server: database events → runner
+-- =====================================================================
+alter table public.automation_runs add column if not exists locked_until timestamptz;
+
+create table if not exists public.events (
+  id bigint generated always as identity primary key,
+  type text not null, payload jsonb not null default '{}'::jsonb,
+  processed_at timestamptz, created_at timestamptz not null default now()
+);
+create index if not exists events_todo_idx on public.events (created_at) where processed_at is null;
+alter table public.events enable row level security;
+drop policy if exists "team adds events" on public.events;
+create policy "team adds events" on public.events for insert to authenticated with check (public.my_role() is not null and type = 'manual');
+
+create or replace function public.emit(t text, p jsonb) returns void language sql security definer set search_path = public as $$
+  insert into public.events (type, payload) values (t, p);
+$$;
+
+create or replace function public.on_contact_change() returns trigger language plpgsql security definer set search_path = public as $$
+declare tg text;
+begin
+  if tg_op = 'INSERT' then perform public.emit('contact_created', jsonb_build_object('contact_id', new.id, 'source', new.source)); end if;
+  foreach tg in array coalesce(new.tags, '{}') loop
+    if tg_op = 'INSERT' or not (tg = any(coalesce(old.tags, '{}'))) then
+      perform public.emit('tag_added', jsonb_build_object('contact_id', new.id, 'tag', tg));
+    end if;
+  end loop;
+  return new;
+end $$;
+drop trigger if exists contacts_events on public.contacts;
+create trigger contacts_events after insert or update of tags on public.contacts for each row execute function public.on_contact_change();
+
+create or replace function public.on_opportunity_change() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' or new.stage_id is distinct from old.stage_id then
+    perform public.emit('stage_changed', jsonb_build_object('contact_id', new.contact_id, 'opportunity_id', new.id, 'stage_id', new.stage_id, 'pipeline_id', new.pipeline_id));
+  end if;
+  if new.status = 'won' and (tg_op = 'INSERT' or old.status is distinct from 'won') then
+    perform public.emit('opportunity_won', jsonb_build_object('contact_id', new.contact_id, 'opportunity_id', new.id, 'pipeline_id', new.pipeline_id));
+  end if;
+  return new;
+end $$;
+drop trigger if exists opportunities_events on public.opportunities;
+create trigger opportunities_events after insert or update of stage_id, status on public.opportunities for each row execute function public.on_opportunity_change();
+
+create or replace function public.on_appointment_insert() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status <> 'cancelled' then perform public.emit('appointment_booked', jsonb_build_object('contact_id', new.contact_id, 'calendar_id', new.calendar_id, 'appointment_id', new.id)); end if;
+  return new;
+end $$;
+drop trigger if exists appointments_events on public.appointments;
+create trigger appointments_events after insert on public.appointments for each row execute function public.on_appointment_insert();
+
+create or replace function public.on_message_insert() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.direction = 'in' then perform public.emit('message_received', jsonb_build_object('contact_id', new.contact_id)); end if;
+  return new;
+end $$;
+drop trigger if exists messages_events on public.messages;
+create trigger messages_events after insert on public.messages for each row execute function public.on_message_insert();
+
+-- the runner claims work so two overlapping runs never process the same row
+create or replace function public.claim_events(max_rows int default 200) returns setof public.events
+language sql security definer set search_path = public as $$
+  update public.events set processed_at = now()
+  where id in (select id from public.events where processed_at is null order by id limit max_rows for update skip locked)
+  returning *;
+$$;
+create or replace function public.claim_runs(max_rows int default 100, force_id uuid default null) returns setof public.automation_runs
+language sql security definer set search_path = public as $$
+  update public.automation_runs set locked_until = now() + interval '2 minutes'
+  where id in (
+    select id from public.automation_runs
+    where (locked_until is null or locked_until < now())
+      and (status = 'running' or (status = 'waiting' and (wait_for is not null or wake_at <= now())) or id = force_id)
+      and status in ('running','waiting')
+    order by updated_at limit max_rows for update skip locked)
+  returning *;
+$$;
+revoke execute on function public.claim_events(int) from anon, authenticated;
+revoke execute on function public.claim_runs(int, uuid) from anon, authenticated;
+
 -- =====================================================================
 -- Starter pipelines (only if none exist yet)
 -- =====================================================================

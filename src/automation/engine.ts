@@ -87,7 +87,11 @@ export async function sendTemplateEmail(contact: Contact, templateId: string, op
 /* ---------- enrolment ---------- */
 export function fire(type: TriggerType, p: { contact_id?: string | null; opportunity_id?: string | null; tag?: string; stage_id?: string; pipeline_id?: string; calendar_id?: string; appointment_id?: string; automation_id?: string }) {
   const s = store;
-  if (s.mode !== 'demo' && type !== 'manual') return; // live: the server runner listens to the database instead
+  if (s.mode !== 'demo') {
+    // live: the database records events itself; only manual enrolment comes from here
+    if (type === 'manual') s.rawInsert('events', { type: 'manual', payload: { contact_id: p.contact_id, automation_id: p.automation_id } }).then(() => s.call('automation-runner', {})).catch((e: any) => s.toast(e.message, 'err'));
+    return;
+  }
   for (const a of s.db.automations) {
     if (!a.active && type !== 'manual') continue;
     if (a.trigger.type !== type) continue;
@@ -108,6 +112,7 @@ export function fire(type: TriggerType, p: { contact_id?: string | null; opportu
 /* ---------- the runner ---------- */
 let busy = false;
 export async function tick(force?: string) {
+  if (store.mode === 'live') { if (force) { await store.update('automation_runs', force, { wake_at: new Date().toISOString() }); await store.call('automation-runner', { force_run_id: force }).catch((e: any) => store.toast(e.message, 'err')); } return; }
   const s = store; if (busy || s.status !== 'ready') return; busy = true;
   try {
     for (const r0 of s.db.automation_runs) {

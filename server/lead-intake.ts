@@ -1,0 +1,41 @@
+// TAVORYN CRM · website "Start a Project" form → contact, opportunity, note, task, and the
+// "Website form submitted" automation trigger. Public endpoint (the website has no login).
+import { admin, json, fail, CORS, now } from './_shared/core';
+const clean = (v: unknown, max = 500) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return fail('Method not allowed', 405);
+  const b = await req.json().catch(() => null); if (!b) return fail('Bad request');
+  if (clean(b.company_website_hp)) return json({ ok: true }); // honeypot: hidden field only bots fill in
+  const email = clean(b.email, 200).toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('A valid email is required', 422);
+  const full = clean(b.name, 200); const [f0, ...rest] = (clean(b.first_name) || full).split(' ');
+  const first_name = f0 || email.split('@')[0]; const last_name = clean(b.last_name) || rest.join(' ');
+  const service = clean(b.service, 120); const message = clean(b.message, 5000);
+  const custom: Record<string, string> = {}; for (const k of ['budget', 'timeline', 'website', 'country', 'industry']) if (clean(b[k])) custom[k] = clean(b[k]);
+  const sb = admin();
+  const { data: st } = await sb.from('settings').select('*').eq('id', 'workspace').single();
+  const owner = (await sb.from('profiles').select('id').eq('role', 'admin').eq('active', true).order('created_at').limit(1)).data?.[0]?.id ?? null;
+  let { data: c } = await sb.from('contacts').select('*').ilike('email', email).limit(1).maybeSingle();
+  if (c) await sb.from('contacts').update({ phone: c.phone || clean(b.phone, 60), company: c.company || clean(b.company, 200), service: service || c.service, custom: { ...c.custom, ...custom }, updated_at: now() }).eq('id', c.id);
+  else {
+    const r = await sb.from('contacts').insert({ first_name, last_name, email, phone: clean(b.phone, 60), company: clean(b.company, 200), source: clean(b.source, 60) || 'Website form', service, tags: ['website-lead'], owner_id: owner, custom }).select().single();
+    if (r.error) return fail(r.error.message, 500); c = r.data;
+    await sb.from('activities').insert({ contact_id: c.id, type: 'contact_created', summary: 'Contact created from the website form' });
+  }
+  let oppId: string | null = null;
+  if (st?.intake_pipeline_id) {
+    const { data: stage } = await sb.from('stages').select('id,name').eq('pipeline_id', st.intake_pipeline_id).order('position').limit(1).single();
+    if (stage) {
+      const o = await sb.from('opportunities').insert({ title: `${c.company || `${c.first_name} ${c.last_name}`.trim()} · ${service || 'New enquiry'}`, contact_id: c.id, pipeline_id: st.intake_pipeline_id, stage_id: stage.id, value: 0, status: 'open', owner_id: c.owner_id ?? owner, service, position: -1 }).select().single();
+      oppId = o.data?.id ?? null;
+      if (oppId) await sb.from('activities').insert({ contact_id: c.id, opportunity_id: oppId, type: 'opportunity_created', summary: `New opportunity in ${stage.name}` });
+    }
+  }
+  if (message) await sb.from('notes').insert({ contact_id: c.id, body: `Website enquiry:\n${message}` });
+  await sb.from('tasks').insert({ title: `Reply to ${first_name}'s enquiry`, description: message.slice(0, 500), due_at: new Date(Date.now() + 36e5).toISOString(), priority: 'high', status: 'todo', assignee_id: c.owner_id ?? owner, contact_id: c.id, opportunity_id: oppId, recurrence: 'none', checklist: [] });
+  if (c.owner_id ?? owner) await sb.from('notifications').insert({ user_id: c.owner_id ?? owner, text: `New website lead: ${first_name} ${last_name}${service ? ` (${service})` : ''}`, link: `/contacts/${c.id}` });
+  await sb.from('events').insert({ type: 'lead_form', payload: { contact_id: c.id, opportunity_id: oppId } });
+  return json({ ok: true });
+});
+declare const Deno: any;

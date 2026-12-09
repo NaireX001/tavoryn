@@ -1,29 +1,35 @@
-// TAVORYN CRM · invite a team member (admins only)
-// Sends Supabase's invite email and creates the member's profile with their role.
-// Deploy: supabase functions deploy invite-user
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+// @ts-nocheck
+// Generated from server/invite-user.ts by build-functions.mjs. Edit the source, not this file.
+// server/_shared/core.ts
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+var env = (k) => Deno.env.get(k) || "";
+var admin = () => createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+var CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+var json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+var fail = (msg, status = 400) => json({ error: msg }, status);
+async function caller(req) {
+  const sb = admin();
+  const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return null;
+  const { data } = await sb.auth.getUser(jwt);
+  if (!data?.user) return null;
+  const { data: p } = await sb.from("profiles").select("*").eq("id", data.user.id).single();
+  return p && p.active ? p : null;
+}
+var appUrl = () => env("APP_URL") || "https://app.tavoryn.com";
 
-const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
-
+// server/invite-user.ts
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: h });
-  const url = Deno.env.get('SUPABASE_URL')!;
-  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-
-  // who is calling? must be an active admin
-  const jwt = (req.headers.get('authorization') || '').replace('Bearer ', '');
-  const { data: caller } = await admin.auth.getUser(jwt);
-  if (!caller?.user) return new Response(JSON.stringify({ error: 'Not signed in' }), { status: 401, headers: h });
-  const { data: me } = await admin.from('profiles').select('role,active').eq('id', caller.user.id).single();
-  if (me?.role !== 'admin' || !me.active) return new Response(JSON.stringify({ error: 'Only admins can invite' }), { status: 403, headers: h });
-
-  const { email, full_name = '', role = 'member', title = '', redirectTo } = await req.json();
-  if (!email || !['admin', 'manager', 'member'].includes(role)) return new Response(JSON.stringify({ error: 'Email and a valid role are required' }), { status: 422, headers: h });
-
-  const inv = await admin.auth.admin.inviteUserByEmail(email, { redirectTo, data: { full_name } });
-  if (inv.error) return new Response(JSON.stringify({ error: inv.error.message }), { status: 400, headers: h });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const me = await caller(req);
+  if (!me || me.role !== "admin") return fail("Only admins can invite", 403);
+  const { email, full_name = "", role = "member", title = "" } = await req.json().catch(() => ({}));
+  if (!email || !["admin", "manager", "member"].includes(role)) return fail("Email and a valid role are required", 422);
+  const sb = admin();
+  const inv = await sb.auth.admin.inviteUserByEmail(email, { redirectTo: appUrl(), data: { full_name } });
+  if (inv.error) return fail(inv.error.message);
   const id = inv.data.user.id;
-  const p = await admin.from('profiles').upsert({ id, email, full_name, role, title, active: true });
-  if (p.error) return new Response(JSON.stringify({ error: p.error.message }), { status: 400, headers: h });
-  return new Response(JSON.stringify({ id }), { headers: h });
+  const p = await sb.from("profiles").upsert({ id, email, full_name, role, title, active: true });
+  if (p.error) return fail(p.error.message);
+  return json({ id });
 });

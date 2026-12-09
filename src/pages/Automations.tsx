@@ -218,7 +218,6 @@ function EnrolModal({ a, dirty, onClose, onDone }: { a: Automation; dirty: boole
   const list = s.db.contacts.filter(c => !q || `${fullName(c)} ${c.email} ${c.company}`.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
   const enrol = async (cid: string) => {
     if (dirty) await s.update('automations', a.id, { name: a.name, trigger: a.trigger, steps: a.steps, updated_at: now() });
-    if (s.mode !== 'demo') { s.toast('Live enrolment starts once the server runner is connected (Supabase step)', 'err'); return; }
     fire('manual', { contact_id: cid, automation_id: a.id }); s.toast('Contact enrolled'); onDone();
   };
   return <Modal title="Enrol a contact" onClose={onClose}>
@@ -240,7 +239,7 @@ function Runs({ runs }: { runs: AutomationRun[] }) {
     {open === r.id && <div className="stack" style={{ marginTop: 12, gap: 6 }}>
       {r.log.map((l, i) => <div key={i} className="row" style={{ fontSize: 13, gap: 10 }}><span className="dot" style={{ background: l.kind === 'err' ? 'var(--bad)' : l.kind === 'wait' ? 'var(--warn)' : l.kind === 'branch' ? 'var(--info)' : 'var(--good)' }} />{l.text}<span className="faint sp" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>{new Date(l.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></div>)}
       {(r.status === 'waiting' || r.status === 'running') && <div className="row">
-        {r.status === 'waiting' && s.mode === 'demo' && <button className="btn sm" onClick={() => tick(r.id)}><LuSkipForward />Skip the wait (test)</button>}
+        {r.status === 'waiting' && <button className="btn sm" onClick={() => tick(r.id)}><LuSkipForward />Skip the wait (test)</button>}
         <button className="btn sm danger" onClick={() => s.update('automation_runs', r.id, { status: 'stopped', log: [...r.log, { at: now(), text: `Stopped by ${s.me?.full_name}`, kind: 'err' }] })}><LuCircleStop />Stop</button>
         {c && <a className="btn sm ghost sp" href={`#/contacts/${c.id}`}>Open contact</a>}
       </div>}

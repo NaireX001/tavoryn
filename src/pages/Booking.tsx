@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LuClock, LuChevronLeft, LuChevronRight, LuGlobe, LuCircleCheck, LuArrowLeft, LuCalendarPlus } from 'react-icons/lu';
 import { store, useStore, uid, now } from '../data/store';
 import { Calendar, Contact } from '../data/types';
@@ -9,8 +9,12 @@ import { sendTemplateEmail } from '../automation/engine';
 
 /* Public booking page: #/book/<slug>. No login needed. */
 export function BookingPage({ slug }: { slug: string }) {
-  const s = useStore();
-  const cal = s.db.calendars.find(c => c.slug === slug && c.active);
+  const s = useStore(); const live = s.mode === 'live';
+  const [remote, setRemote] = useState<any>(null); // live: { calendar, busy, host } from the public-booking function
+  const [reload, setReload] = useState(0);
+  useEffect(() => { if (live) s.publicFetch('public-booking', { query: { slug } }).then(setRemote).catch(() => setRemote('missing')); }, [slug, reload]);
+  const cal: Calendar | undefined = live ? (remote && remote !== 'missing' ? remote.calendar : undefined) : s.db.calendars.find(c => c.slug === slug && c.active);
+  const busyList = live ? (remote?.busy || []) : s.db.appointments;
   const [tz, setTz] = useState(localTz());
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [day, setDay] = useState<string | null>(null); // y-m-d in the calendar's zone
@@ -24,24 +28,30 @@ export function BookingPage({ slug }: { slug: string }) {
     const start = Date.now(); const end = start + cal.max_days_ahead * 864e5 + 864e5;
     for (let t = start - 864e5; t < end; t += 864e5) {
       const p = partsIn(t, cal.timezone);
-      for (const x of slotsForDay(cal, p.y, p.m, p.d, s.db.appointments)) {
+      for (const x of slotsForDay(cal, p.y, p.m, p.d, busyList)) {
         const q = partsIn(x, tz); const k = `${q.y}-${q.m}-${q.d}`;
         (m[k] ||= []).includes(x) || m[k].push(x);
       }
     }
     Object.values(m).forEach(l => l.sort((a, b) => a - b));
     return m;
-  }, [cal, s.db.appointments, tz]);
+  }, [cal, busyList, tz]);
 
-  if (s.mode === 'live' && !cal) return <PublicShell><div className="book-card" style={{ padding: 40, textAlign: 'center' }}><h2>Booking page unavailable</h2><p className="muted">Live booking pages are switched on in the Supabase setup step.</p></div></PublicShell>;
+  if (live && remote === null) return <div className="boot"><div className="spinner" aria-label="Loading" /></div>;
   if (!cal) return <PublicShell><div className="book-card" style={{ padding: 40, textAlign: 'center' }}><h2>This booking link isn't active</h2><p className="muted">It may have been renamed or paused. Please contact TAVORYN directly.</p></div></PublicShell>;
-  const host = s.db.profiles.find(p => p.id === cal.owner_id);
+  const host = live ? { full_name: remote.host } : s.db.profiles.find(p => p.id === cal.owner_id);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr('');
     if (!form.first.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return setErr('Please add your name and a valid email.');
     for (const q of cal.questions) if (q.required && !form[q.id]?.trim()) return setErr(`Please answer: ${q.label}`);
     if (slot === null) return;
+    if (live) {
+      setBusy(true);
+      try { await s.publicFetch('public-booking', { body: { slug, start: new Date(slot).toISOString(), first: form.first, last: form.last, email: form.email, phone: form.phone, answers: Object.fromEntries(cal.questions.map(q => [q.label, form[q.id] || ''])) } }); setDone(slot); }
+      catch (x: any) { setErr(x.message); if (/taken/i.test(x.message)) { setSlot(null); setReload(n => n + 1); } }
+      setBusy(false); return;
+    }
     // the slot might have been taken while they were typing
     const p = partsIn(slot, cal.timezone);
     if (!slotsForDay(cal, p.y, p.m, p.d, store.db.appointments).includes(slot)) { setErr('Sorry, that time was just taken. Please pick another.'); setSlot(null); return; }
@@ -77,7 +87,7 @@ export function BookingPage({ slug }: { slug: string }) {
   if (done !== null) {
     const end = done + cal.duration * 6e4;
     const g = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, '');
-    const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(cal.name + ' with TAVORYN')}&dates=${g(done)}/${g(end)}&details=${encodeURIComponent(cal.location_value)}`;
+    const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(cal.name + ' with TAVORYN')}&dates=${g(done)}/${g(end)}&details=${encodeURIComponent(cal.location_value || '')}`;
     return <PublicShell><div className="book-card rise" style={{ padding: '44px 32px', textAlign: 'center', display: 'grid', gap: 14, justifyItems: 'center', maxWidth: 560 }}>
       <LuCircleCheck style={{ width: 54, height: 54, color: 'var(--good)' }} />
       <h2>You're booked in, {form.first}.</h2>

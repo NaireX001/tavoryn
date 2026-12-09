@@ -153,6 +153,16 @@ class Store {
     try { if (this.mode === 'demo') this.db = await this.adapter.load(); this.status = 'ready'; } catch (e: any) { this.status = 'error'; this.error = e.message; }
     this.emit();
   }
+  /* public functions (booking pages, client documents): no login, just the public anon key */
+  async publicFetch(fn: string, opts: { query?: Record<string, string>; body?: any } = {}) {
+    const c = window.TAVORYN_CONFIG || {};
+    const url = `${c.supabaseUrl}/functions/v1/${fn}${opts.query ? '?' + new URLSearchParams(opts.query) : ''}`;
+    const r = await fetch(url, { method: opts.body ? 'POST' : 'GET', headers: { apikey: c.supabaseAnonKey || '', Authorization: `Bearer ${c.supabaseAnonKey}`, 'Content-Type': 'application/json' }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
+    return j;
+  }
+  async rawInsert(table: string, row: any) { await this.adapter.insert(table as any, [row]); }
   async call(fn: string, body: any) { if (!this.adapter.invoke) throw new Error('Not available in demo mode'); return this.adapter.invoke(fn, body); }
   async sendEmail(messageId: string) {
     try { await this.call('send-email', { message_id: messageId }); }

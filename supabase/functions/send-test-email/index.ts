@@ -1,0 +1,40 @@
+// @ts-nocheck
+// Generated from server/send-test-email.ts by build-functions.mjs. Edit the source, not this file.
+// server/_shared/core.ts
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+var env = (k) => Deno.env.get(k) || "";
+var admin = () => createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+var CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+var json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+var fail = (msg, status = 400) => json({ error: msg }, status);
+async function caller(req) {
+  const sb = admin();
+  const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return null;
+  const { data } = await sb.auth.getUser(jwt);
+  if (!data?.user) return null;
+  const { data: p } = await sb.from("profiles").select("*").eq("id", data.user.id).single();
+  return p && p.active ? p : null;
+}
+async function settings(sb = admin()) {
+  const { data } = await sb.from("settings").select("*").eq("id", "workspace").single();
+  return data || { company_name: "TAVORYN", currency: "GBP" };
+}
+
+// server/send-test-email.ts
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const me = await caller(req);
+  if (!me) return fail("Not signed in", 401);
+  const { subject, html } = await req.json().catch(() => ({}));
+  const st = await settings();
+  if (!env("RESEND_API_KEY")) return fail("RESEND_API_KEY is not set in Supabase secrets");
+  if (!st.sender_email) return fail("Set the From address in Settings \u2192 Workspace");
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: `${st.sender_name || st.company_name} <${st.sender_email}>`, to: [me.email], subject: `[TEST] ${subject || "Template preview"}`, html: String(html || "").replace(/\{\{unsubscribe_link\}\}/g, "#") })
+  });
+  const out = await r.json().catch(() => ({}));
+  return r.ok ? json({ ok: true }) : fail(out.message || `Resend error ${r.status}`);
+});

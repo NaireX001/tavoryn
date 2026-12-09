@@ -161,18 +161,24 @@ function SendDoc({ d, onClose }: { d: Doc; onClose: () => void }) {
 
 /* ======================= public client view: #/doc/<token> ======================= */
 export function DocPublic({ token }: { token: string }) {
-  const s = useStore(); const d = s.db.documents.find(x => x.token === token);
+  const s = useStore(); const live = s.mode === 'live';
+  const [remote, setRemote] = useState<any>(null); const [tick, setTick] = useState(0);
   const [name, setName] = useState(''); const [agree, setAgree] = useState(false); const [err, setErr] = useState('');
-  React.useEffect(() => { if (d && d.status === 'sent') s.update('documents', d.id, { status: 'viewed' }); }, [d?.id]);
-  if (!d || (d.status === 'draft' && !s.me)) return <PublicShell><div className="book-card" style={{ padding: 40, textAlign: 'center' }}><h2>This link isn't available</h2><p className="muted">{s.mode === 'live' ? 'Client links switch on in the Supabase step.' : 'It may have been withdrawn. Please contact TAVORYN.'}</p></div></PublicShell>;
-  const c = s.db.contacts.find(x => x.id === d.contact_id); const t = docTotals(d); const st = s.settings;
+  React.useEffect(() => { if (live) s.publicFetch('public-doc', { query: { token } }).then(r => { setRemote(r); if (r.document.status === 'sent') s.publicFetch('public-doc', { body: { token, action: 'view' } }).catch(() => { }); }).catch(() => setRemote('missing')); }, [token, tick]);
+  const local = s.db.documents.find(x => x.token === token);
+  React.useEffect(() => { if (!live && local && local.status === 'sent') s.update('documents', local.id, { status: 'viewed' }); }, [local?.id]);
+  if (live && remote === null) return <div className="boot"><div className="spinner" aria-label="Loading" /></div>;
+  const d: Doc | undefined = live ? (remote && remote !== 'missing' ? remote.document : undefined) : local;
+  if (!d || (!live && d.status === 'draft' && !s.me)) return <PublicShell><div className="book-card" style={{ padding: 40, textAlign: 'center' }}><h2>This link isn't available</h2><p className="muted">It may have been withdrawn. Please contact TAVORYN.</p></div></PublicShell>;
+  const c: any = live ? remote.contact : s.db.contacts.find(x => x.id === d.contact_id); const t = docTotals(d); const st: any = live ? remote.settings : s.settings;
   const accept = async () => {
     if (!name.trim() || !agree) return setErr('Type your full name and tick the box to accept.');
+    if (live) { try { await s.publicFetch('public-doc', { body: { token, action: 'accept', name: name.trim() } }); setTick(n => n + 1); } catch (e: any) { setErr(e.message); } return; }
     await s.update('documents', d.id, { status: 'accepted', accepted_name: name.trim(), accepted_at: now(), updated_at: now() });
     s.log('proposal_accepted', `Proposal ${d.number} accepted by ${name.trim()}`, { contact_id: d.contact_id, opportunity_id: d.opportunity_id });
     if (d.created_by) await s.insert('notifications', { id: uid(), user_id: d.created_by, text: `${name.trim()} accepted proposal ${d.number} (${cur(t.total, d.currency)})`, link: `/documents/${d.id}`, read: false, created_at: now() });
   };
-  const decline = async () => { await s.update('documents', d.id, { status: 'declined', updated_at: now() }); if (d.created_by) await s.insert('notifications', { id: uid(), user_id: d.created_by, text: `Proposal ${d.number} was declined`, link: `/documents/${d.id}`, read: false, created_at: now() }); };
+  const decline = async () => { if (live) { await s.publicFetch('public-doc', { body: { token, action: 'decline' } }).catch(() => { }); setTick(n => n + 1); return; } await s.update('documents', d.id, { status: 'declined', updated_at: now() }); if (d.created_by) await s.insert('notifications', { id: uid(), user_id: d.created_by, text: `Proposal ${d.number} was declined`, link: `/documents/${d.id}`, read: false, created_at: now() }); };
   return <PublicShell>
     <div className="doc-paper rise">
       <div className="doc-top"><div className="row" style={{ gap: 12 }}><span style={{ width: 54, display: 'inline-flex' }} className="doc-mark"><TavorynMark /></span><div><b style={{ font: '700 16px var(--f-head)', letterSpacing: '.22em' }}>{(st.company_name || 'TAVORYN').toUpperCase()}</b><div style={{ fontSize: 12, opacity: .6 }}>{st.address}</div></div></div>
@@ -197,7 +203,7 @@ export function DocPublic({ token }: { token: string }) {
                 <div className="row"><button className="doc-btn" onClick={accept}><LuCheck />Accept proposal</button><button className="doc-btn ghost" onClick={decline}>Decline</button></div></div>)}
         {d.kind === 'invoice' && (d.status === 'paid' ? <div className="doc-done"><LuCircleCheck />Paid on {dateStr(d.paid_at)}. Thank you!</div>
           : d.status === 'void' ? <div className="doc-done">This invoice has been cancelled.</div>
-            : <div className="row wrap"><button className="doc-btn" onClick={() => s.mode === 'demo' ? s.toast('Card payments connect to Stripe in the Supabase step') : s.call('create-checkout', { token: d.token }).then(r => { if (r?.url) location.href = r.url; }).catch(e => s.toast(e.message, 'err'))}><LuCreditCard />Pay {cur(t.total, d.currency)}</button><span style={{ fontSize: 12.5, color: '#6b6357' }}>Secure card payment by Stripe</span></div>)}
+            : <div className="row wrap"><button className="doc-btn" onClick={() => !live ? s.toast('Card payments connect to Stripe in the Supabase step') : s.publicFetch('create-checkout', { body: { token } }).then(r => { if (r?.url) location.href = r.url; }).catch(e => setErr(e.message))}><LuCreditCard />Pay {cur(t.total, d.currency)}</button><span style={{ fontSize: 12.5, color: '#6b6357' }}>Secure card payment by Stripe</span>{err && <div className="err">{err}</div>}</div>)}
       </div>
     </div>
   </PublicShell>;
