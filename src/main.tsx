@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  LuLayoutDashboard, LuUsers, LuKanban, LuSquareCheckBig, LuSettings, LuSearch, LuBell, LuLogOut, LuMenu,
+  LuLayoutDashboard, LuUsers, LuKanban, LuSquareCheckBig, LuSettings, LuSearch, LuBell, LuMenu,
   LuCalendarDays, LuMail, LuWorkflow, LuFileText, LuMessageSquare, LuRefreshCw,
 } from 'react-icons/lu';
 import { store, useStore } from './data/store';
@@ -104,13 +104,11 @@ function Shell() {
         {NAV.map(n => <a key={n.to} href={'#' + n.to} className={seg === n.to.slice(1) ? 'on' : ''}>{n.icon}{n.label}{n.to === '/tasks' && myOpen > 0 && <span className="count">{myOpen}</span>}</a>)}
         <div className="nav-lab">Engage</div>
         {NAV2.map(n => <a key={n.to} href={'#' + n.to} className={seg === n.to.slice(1) ? 'on' : ''}>{n.icon}{n.label}{n.to === '/conversations' && unreadMsgs > 0 && <span className="count">{unreadMsgs}</span>}</a>)}
-        <div className="nav-lab">Workspace</div>
-        <a href="#/settings" className={seg === 'settings' ? 'on' : ''}><LuSettings />Settings</a>
       </nav>
       <div className="side-foot">
         {s.mode === 'demo' && <div className="demo-pill"><b>Demo mode.</b> Sample data saved in this browser only. Connect Supabase to go live. <button className="btn ghost sm" style={{ marginTop: 6, paddingLeft: 0 }} onClick={() => s.resetDemo()}><LuRefreshCw />Reset demo data</button></div>}
-        {s.me && <div className="me"><Avatar name={s.me.full_name} color={s.me.color} size={34} /><div><b>{s.me.full_name}</b><span>{s.me.title || s.me.role}</span></div>
-          <button className="btn ghost sm icon sp" onClick={() => s.signOut()} aria-label="Sign out" title="Sign out"><LuLogOut /></button></div>}
+        {s.me && <a href="#/settings" className={`me${seg === 'settings' ? ' on' : ''}`} title="Settings" aria-label="Settings"><Avatar name={s.me.full_name} color={s.me.color} size={34} /><div><b>{s.me.full_name}</b><span>{s.me.title || s.me.role}</span></div>
+          <LuSettings className="me-cog" /></a>}
       </div>
     </aside>
     {side && <div className="drawer-scrim" style={{ zIndex: 25 }} onClick={() => setSide(false)} />}

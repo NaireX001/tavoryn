@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LuUserPlus, LuShield, LuPlus, LuTrash2, LuGripVertical, LuCheck, LuMinus, LuEllipsis } from 'react-icons/lu';
+import { LuUserPlus, LuShield, LuPlus, LuTrash2, LuGripVertical, LuCheck, LuMinus, LuEllipsis, LuLogOut } from 'react-icons/lu';
 import { store, useStore, uid, now, can, ROLE_INFO } from '../data/store';
 import { FieldDef, FieldType, Role } from '../data/types';
 import { Avatar, Modal, Empty, Menu, useConfirm, dateStr } from '../ui/kit';
@@ -12,7 +12,7 @@ export function Settings({ tab }: { tab: string }) {
   return <>
     <div className="ph rise"><div><h2>Settings</h2><p>Your profile, the team, custom fields and workspace.</p></div></div>
     <div className="set">
-      <nav className="set-nav">{TABS.map(([k, l]) => <a key={k} href={`#/settings/${k}`} className={tab === k ? 'on' : ''}>{l}</a>)}</nav>
+      <nav className="set-nav">{TABS.map(([k, l]) => <a key={k} href={`#/settings/${k}`} className={tab === k ? 'on' : ''}>{l}</a>)}<button className="set-out" onClick={() => store.signOut()}><LuLogOut />Sign out</button></nav>
       <div className="stack rise" style={{ gap: 16 }}>
         {tab === 'profile' && <Profile />}
         {tab === 'team' && <Team />}
@@ -35,7 +35,7 @@ function Profile() {
       <label className="field"><span>Job title</span><input className="input" value={me.title} onChange={e => upd({ title: e.target.value })} /></label>
     </div>
     <div className="field"><span>Avatar colour</span><div className="swatches">{COLORS.map(c => <button key={c} className={me.color === c ? 'on' : ''} style={{ background: c, width: 28, height: 28 }} onClick={() => upd({ color: c })} aria-label={c} />)}</div></div>
-    <div className="row"><button className="btn" onClick={async () => { if (s.mode === 'demo') return s.toast('Password changes work once Supabase is connected'); try { await s.adapter.resetPassword(me.email); s.toast('Password reset link sent to your email'); } catch (e: any) { s.toast(e.message, 'err'); } }}>Change password</button><button className="btn ghost" onClick={() => s.signOut()}>Sign out</button></div>
+    <div className="row"><button className="btn" onClick={async () => { if (s.mode === 'demo') return s.toast('Password changes work once Supabase is connected'); try { await s.adapter.resetPassword(me.email); s.toast('Password reset link sent to your email'); } catch (e: any) { s.toast(e.message, 'err'); } }}>Change password</button></div>
   </div>;
 }
 
