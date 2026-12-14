@@ -29,7 +29,7 @@ class DemoAdapter implements Adapter {
   mode = 'demo' as const;
   private db!: DB;
   private save() { try { localStorage.setItem(LS_KEY, JSON.stringify(this.db)); } catch { /* storage full or blocked */ } }
-  async session() { try { return localStorage.getItem(LS_KEY + ':session') ? { userId: 'demo-admin', email: 'admin@tavoryn.com' } : null; } catch { return null; } }
+  async session() { try { return localStorage.getItem(LS_KEY + ':session') ? { userId: 'demo-admin', email: 'admin@tavoryn.org' } : null; } catch { return null; } }
   async signIn() { try { localStorage.setItem(LS_KEY + ':session', '1'); } catch { /* ignore */ } }
   async signOut() { try { localStorage.removeItem(LS_KEY + ':session'); } catch { /* ignore */ } }
   async resetPassword() { }

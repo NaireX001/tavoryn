@@ -10,13 +10,13 @@ const ahead = (d: number, h = 10) => { const t = new Date(Date.now() + d * DAY);
 // Demo data only: fictional people and companies, so the demo can be shown to anyone.
 export function seed(): DB {
   const now = new Date().toISOString();
-  const me = { id: 'demo-admin', full_name: 'TAVORYN Admin', email: 'admin@tavoryn.com', role: 'admin' as const, title: 'Founder & Creative Director', color: '#ec7a22', active: true, created_at: ago(120) };
+  const me = { id: 'demo-admin', full_name: 'TAVORYN Admin', email: 'admin@tavoryn.org', role: 'admin' as const, title: 'Founder & Creative Director', color: '#ec7a22', active: true, created_at: ago(120) };
   const profiles = [
     me,
-    { id: uid(), full_name: 'Co-Founder', email: 'cofounder@tavoryn.com', role: 'manager' as const, title: 'Business Development Lead', color: '#4aa3df', active: true, created_at: ago(110) },
-    { id: uid(), full_name: 'CRM Specialist', email: 'crm@tavoryn.com', role: 'member' as const, title: 'CRM Specialist', color: '#8b7cf6', active: true, created_at: ago(90) },
-    { id: uid(), full_name: 'App Developer', email: 'apps@tavoryn.com', role: 'member' as const, title: 'Mobile & Web App Developer', color: '#5fb88c', active: true, created_at: ago(80) },
-    { id: uid(), full_name: 'Client Support', email: 'support@tavoryn.com', role: 'member' as const, title: 'Virtual Assistant & Client Support Lead', color: '#e0607e', active: true, created_at: ago(70) },
+    { id: uid(), full_name: 'Co-Founder', email: 'cofounder@tavoryn.org', role: 'manager' as const, title: 'Business Development Lead', color: '#4aa3df', active: true, created_at: ago(110) },
+    { id: uid(), full_name: 'CRM Specialist', email: 'crm@tavoryn.org', role: 'member' as const, title: 'CRM Specialist', color: '#8b7cf6', active: true, created_at: ago(90) },
+    { id: uid(), full_name: 'App Developer', email: 'apps@tavoryn.org', role: 'member' as const, title: 'Mobile & Web App Developer', color: '#5fb88c', active: true, created_at: ago(80) },
+    { id: uid(), full_name: 'Client Support', email: 'support@tavoryn.org', role: 'member' as const, title: 'Virtual Assistant & Client Support Lead', color: '#e0607e', active: true, created_at: ago(70) },
   ];
   const P = (name: string, position: number) => ({ id: uid(), name, position, created_at: ago(100) });
   const sales = P('Sales', 0), webD = P('Website Delivery', 1), appD = P('App Delivery', 2), care = P('Client Care & Upsell', 3);
@@ -104,7 +104,7 @@ export function seed(): DB {
     const s = stages.find(x => x.id === o.stage_id)!;
     activities.push({ id: uid(), contact_id: o.contact_id, opportunity_id: o.id, type: 'stage_changed', summary: `Moved to ${s.name}`, actor_id: profiles[i % 5].id, created_at: o.stage_changed_at });
   });
-  const settings = [{ id: 'workspace', company_name: 'TAVORYN', currency: 'GBP', intake_pipeline_id: sales.id, created_at: now, sender_name: 'TAVORYN', sender_email: 'hello@tavoryn.com', address: 'TAVORYN Ltd · London, United Kingdom', tax_rate: 20, invoice_prefix: 'TAV', payment_details: 'Pay by card using the button on this invoice, or by bank transfer using the details we send you.', timezone: 'Europe/London' }];
+  const settings = [{ id: 'workspace', company_name: 'TAVORYN', currency: 'GBP', intake_pipeline_id: sales.id, created_at: now, sender_name: 'TAVORYN', sender_email: 'hello@tavoryn.org', address: 'TAVORYN Ltd · London, United Kingdom', tax_rate: 20, invoice_prefix: 'TAV', payment_details: 'Pay by card using the button on this invoice, or by bank transfer using the details we send you.', timezone: 'Europe/London' }];
 
   /* ---------- phase 2 & 3 demo data ---------- */
   const email_templates: EmailTemplate[] = STARTERS.filter(x => x.name !== 'Blank').map((t, i) => ({ id: uid(), name: t.name, subject: t.subject, preheader: t.preheader, design: t.design(), category: t.category, created_by: me.id, created_at: ago(30 - i), updated_at: ago(10 - i) }));
@@ -123,7 +123,7 @@ export function seed(): DB {
   contacts.slice(0, 8).forEach((c, i) => {
     messages.push({ id: uid(), contact_id: c.id, direction: 'out', channel: 'email', subject: `Thanks for reaching out, ${c.first_name}`, body: `Hi ${c.first_name}, thanks for getting in touch about ${c.service}. Someone from the team will reply within one working day.`, html: '', status: 'opened', template_id: tpl('Thanks for your enquiry'), automation_id: null, sent_by: null, read: true, created_at: ago(i + 2, 2) });
     if (i % 2 === 0) messages.push({ id: uid(), contact_id: c.id, direction: 'in', channel: i % 4 === 0 ? 'whatsapp' : 'email', subject: i % 4 === 0 ? '' : `Re: Thanks for reaching out, ${c.first_name}`, body: ['Thanks! Could we do a call on Thursday?', 'Great, what does a typical website project cost?', 'Can you send over a few examples of your work?', 'We need it live before March, is that doable?'][i / 2], html: '', status: 'received', template_id: null, automation_id: null, sent_by: null, read: i > 3, created_at: ago(i + 1, i) });
-    if (i === 2) messages.push({ id: uid(), contact_id: c.id, direction: 'out', channel: 'email', subject: 'Examples of our work', body: 'Of course, here are three recent projects: tavoryn.com/work', html: '', status: 'delivered', template_id: null, automation_id: null, sent_by: me.id, read: true, created_at: ago(2) });
+    if (i === 2) messages.push({ id: uid(), contact_id: c.id, direction: 'out', channel: 'email', subject: 'Examples of our work', body: 'Of course, here are three recent projects: tavoryn.org/work', html: '', status: 'delivered', template_id: null, automation_id: null, sent_by: me.id, read: true, created_at: ago(2) });
   });
   const salesStage = (n: string) => stages.find(x => x.pipeline_id === sales.id && x.name === n)!.id;
   const S = (type: string, config: any = {}, yes?: any[], no?: any[]) => ({ id: uid(), type, config, ...(yes ? { yes } : {}), ...(no ? { no } : {}) });

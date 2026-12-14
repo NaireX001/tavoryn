@@ -19,7 +19,7 @@ function Art() {
 
 export function Login() {
   const s = useStore();
-  const [email, setEmail] = useState(s.mode === 'demo' ? 'admin@tavoryn.com' : '');
+  const [email, setEmail] = useState(s.mode === 'demo' ? 'admin@tavoryn.org' : '');
   const [pw, setPw] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [sent, setSent] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true);

@@ -166,7 +166,7 @@ function Workspace() {
       <h3>Emails, proposals & invoices</h3>
       <div className="grid2">
         <label className="field"><span>Send emails as (name)</span><input className="input" disabled={!ok} value={st.sender_name || ''} onChange={e => s.updateSoon('settings', 'workspace', { sender_name: e.target.value })} /></label>
-        <label className="field"><span>From address</span><input className="input" disabled={!ok} value={st.sender_email || ''} placeholder="hello@tavoryn.com" onChange={e => s.updateSoon('settings', 'workspace', { sender_email: e.target.value })} /></label>
+        <label className="field"><span>From address</span><input className="input" disabled={!ok} value={st.sender_email || ''} placeholder="hello@tavoryn.org" onChange={e => s.updateSoon('settings', 'workspace', { sender_email: e.target.value })} /></label>
         <label className="field"><span>Business address (on invoices and email footers)</span><input className="input" disabled={!ok} value={st.address || ''} onChange={e => s.updateSoon('settings', 'workspace', { address: e.target.value })} /></label>
         <label className="field"><span>Default time zone</span><select className="select" disabled={!ok} value={st.timezone || 'Europe/London'} onChange={e => s.update('settings', 'workspace', { timezone: e.target.value })}>{['Europe/London', 'Africa/Lagos', 'America/New_York', 'America/Los_Angeles', 'Asia/Dubai', 'Australia/Sydney', 'UTC'].map(t => <option key={t}>{t}</option>)}</select></label>
         <label className="field"><span>Default VAT / tax %</span><input className="input" type="number" min="0" max="50" disabled={!ok} value={st.tax_rate ?? 20} onChange={e => s.updateSoon('settings', 'workspace', { tax_rate: +e.target.value })} /></label>

@@ -12,7 +12,7 @@ export const baseDesign = (blocks: EmailBlock[]): EmailDesign => design([], { bl
 const header = (dark = true) => row([[el('logo', { text: 'TAVORYN', color: dark ? '#f7f3ec' : undefined, pt: 26, pb: 22 })]], dark ? { bg: INK, py: 0, px: 32 } : { py: 0, px: 32 });
 const footer = (unsub = true) => [
   one(el('divider', { pt: 6, pb: 6 })),
-  row([[el('social', { look: 'dark', size: 28, items: [{ net: 'website', url: 'https://tavoryn.com' }, { net: 'instagram', url: '' }, { net: 'linkedin', url: '' }, { net: 'whatsapp', url: '' }] })]], { py: 4 }),
+  row([[el('social', { look: 'dark', size: 28, items: [{ net: 'website', url: 'https://tavoryn.org' }, { net: 'instagram', url: '' }, { net: 'linkedin', url: '' }, { net: 'whatsapp', url: '' }] })]], { py: 4 }),
   one(el('footer', { html: FOOTER_TEXT, unsubscribe: unsub, pt: 8 })),
 ];
 const sign = (pre = 'Speak soon,') => one(el('text', { html: `${pre}<br><strong>{{user.full_name}}</strong><br>{{user.title|TAVORYN}}`, size: 15 }));
@@ -76,8 +76,8 @@ export const STARTERS: { name: string; category: string; subject: string; prehea
       row([[el('heading', { html: 'This month at TAVORYN', size: 28, align: 'center', pt: 14 }),
         el('text', { html: 'Hi {{contact.first_name|there}}, here are the projects we shipped and one idea to help your business grow.', align: 'center', color: '#5b544a' })]], { px: 40 }),
       row([
-        [el('image', { src: '', alt: 'Project', radius: 10, pl: 0, pr: 0 }), el('heading', { html: 'New website launched', tag: 'h3', size: 17, pl: 0, pr: 0 }), el('text', { html: 'A roofing company went from 2 to 11 enquiries a week.', size: 14, pl: 0, pr: 0 }), el('button', { label: 'Read the story', href: 'https://tavoryn.com', fs: 13, bx: 16, by: 10, pl: 0, pr: 0, bg: INK, color: '#f7f3ec' })],
-        [el('image', { src: '', alt: 'Tip', radius: 10, pl: 0, pr: 0 }), el('heading', { html: 'Tip: reply in 5 minutes', tag: 'h3', size: 17, pl: 0, pr: 0 }), el('text', { html: 'Leads contacted within 5 minutes are far more likely to become customers.', size: 14, pl: 0, pr: 0 }), el('button', { label: 'See how', href: 'https://tavoryn.com', fs: 13, bx: 16, by: 10, pl: 0, pr: 0, bg: INK, color: '#f7f3ec' })],
+        [el('image', { src: '', alt: 'Project', radius: 10, pl: 0, pr: 0 }), el('heading', { html: 'New website launched', tag: 'h3', size: 17, pl: 0, pr: 0 }), el('text', { html: 'A roofing company went from 2 to 11 enquiries a week.', size: 14, pl: 0, pr: 0 }), el('button', { label: 'Read the story', href: 'https://tavoryn.org', fs: 13, bx: 16, by: 10, pl: 0, pr: 0, bg: INK, color: '#f7f3ec' })],
+        [el('image', { src: '', alt: 'Tip', radius: 10, pl: 0, pr: 0 }), el('heading', { html: 'Tip: reply in 5 minutes', tag: 'h3', size: 17, pl: 0, pr: 0 }), el('text', { html: 'Leads contacted within 5 minutes are far more likely to become customers.', size: 14, pl: 0, pr: 0 }), el('button', { label: 'See how', href: 'https://tavoryn.org', fs: 13, bx: 16, by: 10, pl: 0, pr: 0, bg: INK, color: '#f7f3ec' })],
       ], { py: 16 }),
       row([[el('heading', { html: 'Ready for your next project?', size: 22, align: 'center', color: '#f7f3ec', pt: 26 }), el('button', { label: 'Talk to us', href: '{{booking.link}}', align: 'center', pb: 28 })]], { bg: INK, px: 32 }),
       ...footer(),

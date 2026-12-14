@@ -19,7 +19,7 @@ export const ELEMENT_PROPS: Record<string, () => Record<string, any>> = {
   logo: () => ({ src: '', text: 'TAVORYN', dot: true, size: 22, ls: 6, imgw: 150, align: 'left', pt: 20, pb: 14, pl: 8, pr: 8 }),
   divider: () => ({ color: '#e6e0d6', thick: 1, style: 'solid', width: 100, align: 'center', pt: 14, pb: 14, pl: 8, pr: 8 }),
   spacer: () => ({ height: 24 }),
-  social: () => ({ items: [{ net: 'website', url: 'https://tavoryn.com' }, { net: 'instagram', url: '' }, { net: 'linkedin', url: '' }, { net: 'facebook', url: '' }], look: 'dark', size: 32, gap: 10, align: 'center', pt: 12, pb: 12, pl: 8, pr: 8 }),
+  social: () => ({ items: [{ net: 'website', url: 'https://tavoryn.org' }, { net: 'instagram', url: '' }, { net: 'linkedin', url: '' }, { net: 'facebook', url: '' }], look: 'dark', size: 32, gap: 10, align: 'center', pt: 12, pb: 12, pl: 8, pr: 8 }),
   video: () => ({ src: '', href: '', alt: 'Watch the video', width: 100, align: 'center', radius: 12, pt: 8, pb: 8, pl: 8, pr: 8 }),
   list: () => ({ items: ['First benefit', 'Second benefit', 'Third benefit'], marker: 'check', size: 16, lh: 1.6, pt: 6, pb: 6, pl: 8, pr: 8 }),
   html: () => ({ code: '<p style="margin:0;font-family:Arial,sans-serif">Your own HTML</p>', pt: 8, pb: 8, pl: 8, pr: 8 }),

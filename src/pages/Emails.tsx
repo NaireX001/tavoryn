@@ -135,7 +135,7 @@ function Builder({ id }: { id: string }) {
 
   const addElement = (type: string, at?: { rid: string; ci: number; idx: number }, props: Record<string, any> = {}) => {
     const e = newEl(type, props);
-    if (type === 'social') e.props.items = [{ net: 'website', url: 'https://tavoryn.com' }, { net: 'instagram', url: '' }, { net: 'linkedin', url: '' }, { net: 'facebook', url: '' }];
+    if (type === 'social') e.props.items = [{ net: 'website', url: 'https://tavoryn.org' }, { net: 'instagram', url: '' }, { net: 'linkedin', url: '' }, { net: 'facebook', url: '' }];
     let target = at;
     if (!target && selected) target = { rid: selected.row.id, ci: selected.ci, idx: selected.ei + 1 };
     if (!target) {
@@ -486,7 +486,7 @@ function ElementPanel({ e, d, set, pick, onDup, onDel }: { e: EmailBlock; d: D; 
       {e.type === 'button' && <>
         <Field label="Button text"><MergeInput value={p.label || ''} onChange={v => set({ label: v })} /></Field>
         <Field label="Link" hint="A web address, or a field like {{booking.link}}"><MergeInput value={p.href || ''} onChange={v => set({ href: v })} placeholder="https://…" /></Field>
-        <div className="ed-chips">{[['Booking page', '{{booking.link}}'], ['Meeting link', '{{appointment.link}}'], ['Proposal / invoice', '{{document.link}}'], ['Website', 'https://tavoryn.com']].map(([l, v]) => <button key={l} className={p.href === v ? 'on' : ''} onClick={() => set({ href: v })}>{l}</button>)}</div>
+        <div className="ed-chips">{[['Booking page', '{{booking.link}}'], ['Meeting link', '{{appointment.link}}'], ['Proposal / invoice', '{{document.link}}'], ['Website', 'https://tavoryn.org']].map(([l, v]) => <button key={l} className={p.href === v ? 'on' : ''} onClick={() => set({ href: v })}>{l}</button>)}</div>
         <Align value={p.align} set={v => set({ align: v })} />
         <label className="row ed-check"><input type="checkbox" className="chk" checked={!!p.full} onChange={ev => set({ full: ev.target.checked })} />Full width</label>
       </>}
@@ -506,7 +506,7 @@ function ElementPanel({ e, d, set, pick, onDup, onDel }: { e: EmailBlock; d: D; 
         {p.src ? <><ImageField label="Logo image" src={p.src} set={v => set({ src: v })} pick={pick} /><Num label="Logo width" value={p.imgw || 150} set={v => set({ imgw: v })} min={40} max={400} /></>
           : <><Field label="Wordmark"><input className="input" value={p.text || ''} onChange={ev => set({ text: ev.target.value })} /></Field>
             <label className="row ed-check"><input type="checkbox" className="chk" checked={p.dot !== false} onChange={ev => set({ dot: ev.target.checked })} />Orange dot after the name</label></>}
-        <Field label="Link when clicked"><input className="input" value={p.href || ''} placeholder="https://tavoryn.com" onChange={ev => set({ href: ev.target.value })} /></Field>
+        <Field label="Link when clicked"><input className="input" value={p.href || ''} placeholder="https://tavoryn.org" onChange={ev => set({ href: ev.target.value })} /></Field>
         <Align value={p.align} set={v => set({ align: v })} />
       </>}
       {e.type === 'list' && <>
@@ -565,7 +565,7 @@ function SocialEditor({ p, set }: { p: any; set: (x: any, key?: string) => void 
   return <div className="stack" style={{ gap: 8 }}>
     {items.map((it, i) => <div key={it.net} className="ed-soc">
       <img src={`${ICON_BASE}/${p.look || 'dark'}/${it.net}.png`} alt="" />
-      <input className="input" value={it.url} placeholder={it.net === 'email' ? 'hello@tavoryn.com' : `${SOCIAL_LABEL[it.net]} link`} onChange={e => set({ items: items.map((x, j) => j === i ? { ...x, url: e.target.value } : x) }, 'soc' + it.net)} />
+      <input className="input" value={it.url} placeholder={it.net === 'email' ? 'hello@tavoryn.org' : `${SOCIAL_LABEL[it.net]} link`} onChange={e => set({ items: items.map((x, j) => j === i ? { ...x, url: e.target.value } : x) }, 'soc' + it.net)} />
       <button className="btn ghost sm icon" onClick={() => i > 0 && set({ items: items.map((x, j) => j === i - 1 ? items[i] : j === i ? items[i - 1] : x) })} title="Move left"><LuArrowUp /></button>
       <button className="btn ghost sm icon" onClick={() => set({ items: items.filter((_, j) => j !== i) })} title="Remove"><LuX /></button>
     </div>)}
