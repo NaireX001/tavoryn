@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState, createContext, useContext } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, createContext, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { LuX, LuCircleCheck, LuCircleAlert } from 'react-icons/lu';
 import { store, useStore } from '../data/store';
 import { Profile } from '../data/types';
@@ -85,12 +86,34 @@ export function Toasts() {
 }
 
 /* ---------- popover menu ---------- */
+/* pop-up menu: floats above everything (never cut off by a card or a scroll area), flips up near the bottom of the screen */
 export function Menu({ button, children, align = 'right' }: { button: (open: () => void) => React.ReactNode; children: (close: () => void) => React.ReactNode; align?: 'left' | 'right' }) {
-  const [open, setOpen] = useState(false); const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!open) return; const f = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }; setTimeout(() => addEventListener('mousedown', f)); return () => removeEventListener('mousedown', f); }, [open]);
+  const [open, setOpen] = useState(false); const ref = useRef<HTMLDivElement>(null); const pop = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return; }
+    const place = () => {
+      const r = ref.current?.getBoundingClientRect(); const p = pop.current; if (!r) return;
+      const w = p?.offsetWidth || 220, h = p?.offsetHeight || 200;
+      let left = align === 'right' ? r.right - w : r.left; left = Math.max(8, Math.min(left, innerWidth - w - 8));
+      let top = r.bottom + 6; if (top + h > innerHeight - 8 && r.top - 6 - h > 8) top = r.top - 6 - h;
+      top = Math.max(8, Math.min(top, innerHeight - h - 8));
+      setPos({ left, top });
+    };
+    place(); const raf = requestAnimationFrame(place);
+    addEventListener('resize', place); addEventListener('scroll', place, true);
+    return () => { cancelAnimationFrame(raf); removeEventListener('resize', place); removeEventListener('scroll', place, true); };
+  }, [open, align]);
+  useEffect(() => {
+    if (!open) return;
+    const f = (e: MouseEvent) => { const t = e.target as Node; if (!ref.current?.contains(t) && !pop.current?.contains(t)) setOpen(false); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+    const id = setTimeout(() => addEventListener('mousedown', f)); addEventListener('keydown', k, true);
+    return () => { clearTimeout(id); removeEventListener('mousedown', f); removeEventListener('keydown', k, true); };
+  }, [open]);
   return <div ref={ref} style={{ position: 'relative', display: 'inline-flex' }}>
     {button(() => setOpen(o => !o))}
-    {open && <div className="pop" style={{ top: '100%', marginTop: 6, [align]: 0 }}>{children(() => setOpen(false))}</div>}
+    {open && createPortal(<div ref={pop} className="pop" style={{ position: 'fixed', zIndex: 1000, left: pos?.left ?? -9999, top: pos?.top ?? -9999, maxHeight: 'min(70vh, 460px)', overflow: 'auto' }}>{children(() => setOpen(false))}</div>, document.body)}
   </div>;
 }
 

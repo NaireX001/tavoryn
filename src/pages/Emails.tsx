@@ -362,7 +362,7 @@ function Canvas(P: CanvasProps) {
                     <ElementView e={e} d={d} w={stack ? W - 2 * Math.min(r.px ?? 24, 16) : widths[ci]} ctx={ctx} on={sel?.kind === 'el' && sel.id === e.id} P={P} />
                   </React.Fragment>)}
                   {drop?.kind === 'cell' && drop.rid === r.id && drop.ci === ci && drop.idx === (r.cells[ci] || []).length && <div className="ed-drop" />}
-                  {!(r.cells[ci] || []).length && <Menu button={o => <button className="ed-empty" onClick={o}><LuPlus />Drop or add an element</button>}>{close => <div className="ed-quick">{ELEMENT_ORDER.map(k => <button key={k} onClick={() => { close(); P.addElement(k, { rid: r.id, ci, idx: 0 }); }}>{ICONS[k]}{ELEMENT_LABELS[k]}</button>)}</div>}</Menu>}
+                  {!(r.cells[ci] || []).length && <Menu button={o => <button className="ed-empty" onClick={o} title="Add an element"><LuPlus /><span>Add element</span></button>}>{close => <div className="ed-quick">{ELEMENT_ORDER.map(k => <button key={k} onClick={() => { close(); P.addElement(k, { rid: r.id, ci, idx: 0 }); }}>{ICONS[k]}{ELEMENT_LABELS[k]}</button>)}</div>}</Menu>}
                 </div>)}
               </div>
               <button className="ed-add" title="Add a row below" onClick={() => setAddAt(addAt === ri + 1 ? null : ri + 1)}><LuPlus /></button>
