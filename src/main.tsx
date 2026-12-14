@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   LuLayoutDashboard, LuUsers, LuKanban, LuSquareCheckBig, LuSettings, LuSearch, LuBell, LuMenu,
-  LuCalendarDays, LuMail, LuWorkflow, LuFileText, LuMessageSquare, LuRefreshCw,
+  LuCalendarDays, LuMail, LuWorkflow, LuImages, LuFileText, LuMessageSquare, LuRefreshCw,
 } from 'react-icons/lu';
 import { store, useStore } from './data/store';
 import { Avatar, ConfirmProvider, Toasts, TavorynMark, fullName, money, Menu, dateStr } from './ui/kit';
@@ -15,6 +15,7 @@ import { Settings } from './pages/Settings';
 import { Calendars } from './pages/Calendars';
 import { BookingPage } from './pages/Booking';
 import { Emails } from './pages/Emails';
+import { MediaPage } from './pages/Media';
 import { Automations } from './pages/Automations';
 import { Conversations } from './pages/Conversations';
 import { Documents, DocPublic } from './pages/Documents';
@@ -33,10 +34,11 @@ const NAV2 = [
   { to: '/conversations', label: 'Conversations', icon: <LuMessageSquare /> },
   { to: '/calendars', label: 'Calendars', icon: <LuCalendarDays /> },
   { to: '/emails', label: 'Email templates', icon: <LuMail /> },
+  { to: '/media', label: 'Media library', icon: <LuImages /> },
   { to: '/automations', label: 'Automations', icon: <LuWorkflow /> },
   { to: '/documents', label: 'Proposals & invoices', icon: <LuFileText /> },
 ];
-const TITLES: Record<string, string> = { dashboard: 'Dashboard', contacts: 'Contacts', pipelines: 'Opportunities', tasks: 'Tasks', settings: 'Settings', conversations: 'Conversations', calendars: 'Calendars', emails: 'Email templates', automations: 'Automations', documents: 'Proposals & invoices' };
+const TITLES: Record<string, string> = { dashboard: 'Dashboard', contacts: 'Contacts', pipelines: 'Opportunities', tasks: 'Tasks', settings: 'Settings', conversations: 'Conversations', calendars: 'Calendars', emails: 'Email templates', media: 'Media library', automations: 'Automations', documents: 'Proposals & invoices' };
 
 function GlobalSearch() {
   const s = useStore(); const [q, setQ] = useState(''); const [open, setOpen] = useState(false); const [i, setI] = useState(0);
@@ -94,6 +96,7 @@ function Shell() {
   else if (seg === 'conversations') page = <Conversations cid={query.get('c')} />;
   else if (seg === 'calendars') page = <Calendars tab={path.split('/')[2] || 'schedule'} openId={query.get('a')} />;
   else if (seg === 'emails') page = <Emails id={path.split('/')[2]} />;
+  else if (seg === 'media') page = <MediaPage />;
   else if (seg === 'automations') page = <Automations id={path.split('/')[2]} />;
   else if (seg === 'documents') page = <Documents id={path.split('/')[2]} kind={query.get('kind') || 'all'} />;
   else page = <Dashboard />;
@@ -119,7 +122,7 @@ function Shell() {
         <GlobalSearch />
         <Bell />
       </header>
-      <main className={`page${seg === 'emails' && path.split('/')[2] ? ' wide' : ''}`} key={path}>{page}</main>
+      <main className={`page${seg === 'emails' && path.split('/')[2] ? ' wide editor' : ''}`} key={path}>{page}</main>
     </div>
   </div>;
 }

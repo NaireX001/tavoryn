@@ -2,6 +2,26 @@
 // Generated from server/invite-user.ts by build-functions.mjs. Edit the source, not this file.
 // server/_shared/core.ts
 import { createClient } from "npm:@supabase/supabase-js@2";
+
+// src/email/render.ts
+var FONTS = {
+  modern: { label: "Poppins", stack: "'Poppins','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Poppins:wght@400;600;700" },
+  clean: { label: "Open Sans", stack: "'Open Sans','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Open+Sans:wght@400;600;700" },
+  montserrat: { label: "Montserrat", stack: "'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Montserrat:wght@400;600;700;800" },
+  lato: { label: "Lato", stack: "'Lato','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Lato:wght@400;700;900" },
+  roboto: { label: "Roboto", stack: "'Roboto','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Roboto:wght@400;500;700" },
+  playfair: { label: "Playfair Display", stack: "'Playfair Display',Georgia,'Times New Roman',serif", google: "Playfair+Display:wght@500;700" },
+  arial: { label: "Arial", stack: "Arial,Helvetica,sans-serif" },
+  helvetica: { label: "Helvetica", stack: "'Helvetica Neue',Helvetica,Arial,sans-serif" },
+  verdana: { label: "Verdana", stack: "Verdana,Geneva,sans-serif" },
+  trebuchet: { label: "Trebuchet MS", stack: "'Trebuchet MS',Tahoma,sans-serif" },
+  classic: { label: "Georgia", stack: "Georgia,'Times New Roman',serif" },
+  times: { label: "Times New Roman", stack: "'Times New Roman',Times,serif" },
+  courier: { label: "Courier New", stack: "'Courier New',Courier,monospace" }
+};
+var FONT_LABELS = Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v.label]));
+
+// server/_shared/core.ts
 var env = (k) => Deno.env.get(k) || "";
 var secretKey = () => {
   if (env("SUPABASE_SERVICE_ROLE_KEY")) return env("SUPABASE_SERVICE_ROLE_KEY");

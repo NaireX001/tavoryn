@@ -19,6 +19,8 @@ interface Adapter {
   remove(t: TableName, ids: string[]): Promise<void>;
   invite?(email: string, full_name: string, role: string, title: string): Promise<string>;
   invoke?(fn: string, body: any): Promise<any>;
+  upload?(path: string, file: Blob, type: string): Promise<string>;
+  removeFiles?(paths: string[]): Promise<void>;
   realtime?(onChange: (t: TableName, kind: 'INSERT' | 'UPDATE' | 'DELETE', row: any) => void): void;
 }
 
@@ -79,7 +81,7 @@ class SupabaseAdapter implements Adapter {
     const sb = await this.client(); const out: any = {};
     await Promise.all(TABLES.map(async t => {
       const all: any[] = []; let from = 0;
-      for (; ;) { const r = await sb.from(t).select('*').range(from, from + 999); this.check(r); all.push(...r.data); if (r.data.length < 1000) break; from += 1000; }
+      for (; ;) { const r = await sb.from(t).select('*').range(from, from + 999); if (r.error && t === 'media') break; this.check(r); all.push(...r.data); if (r.data.length < 1000) break; from += 1000; }
       out[t] = all;
     }));
     return out as DB;
@@ -92,6 +94,12 @@ class SupabaseAdapter implements Adapter {
     const r = await sb.functions.invoke('invite-user', { body: { email, full_name, role, title, redirectTo: location.origin } });
     if (r.error) throw new Error(r.error.message); return r.data.id as string;
   }
+  async upload(path: string, file: Blob, type: string) {
+    const sb = await this.client(); const b = sb.storage.from('media');
+    this.check(await b.upload(path, file, { contentType: type, cacheControl: '31536000', upsert: false }));
+    return b.getPublicUrl(path).data.publicUrl as string;
+  }
+  async removeFiles(paths: string[]) { const sb = await this.client(); this.check(await sb.storage.from('media').remove(paths)); }
   async invoke(fn: string, body: any) { const sb = await this.client(); const r = await sb.functions.invoke(fn, { body }); if (r.error) throw new Error(r.error.message); return r.data; }
   async realtime(onChange: (t: TableName, kind: any, row: any) => void) {
     const sb = await this.client();

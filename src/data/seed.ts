@@ -156,5 +156,5 @@ export function seed(): DB {
     { id: uid(), user_id: me.id, text: `${contacts[0].first_name} ${contacts[0].last_name} replied on WhatsApp.`, link: `/conversations?c=${contacts[0].id}`, read: false, created_at: ago(0, 2) },
     { id: uid(), user_id: me.id, text: `${contacts[3].first_name} ${contacts[3].last_name} booked a discovery call.`, link: `/contacts/${contacts[3].id}`, read: true, created_at: ago(1) },
   ];
-  return { profiles, settings, field_defs, pipelines, stages, contacts, opportunities, tasks, notes, activities, calendars, appointments, messages, email_templates, automations, automation_runs: [], documents, notifications };
+  return { profiles, settings, field_defs, pipelines, stages, contacts, opportunities, tasks, notes, activities, calendars, appointments, messages, email_templates, automations, automation_runs: [], documents, notifications, media: [] };
 }

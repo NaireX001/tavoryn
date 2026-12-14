@@ -65,7 +65,8 @@ export interface Message {
   sent_by: string | null; read: boolean; created_at: string;
 }
 export interface EmailBlock { id: string; type: string; props: Record<string, any> }
-export interface EmailDesign { bg: string; content_bg: string; width: number; font: string; text: string; accent: string; blocks: EmailBlock[] }
+export interface EmailRow { id: string; cols: number[]; cells: EmailBlock[][]; bg?: string; bgImage?: string; py?: number; px?: number; gap?: number; stack?: boolean; radius?: number; valign?: string; hideMobile?: boolean; name?: string }
+export interface EmailDesign { bg: string; content_bg: string; width: number; font: string; text: string; accent: string; blocks: EmailBlock[]; rows?: EmailRow[]; link?: string; radius?: number; heading_font?: string }
 export interface EmailTemplate { id: string; name: string; subject: string; preheader: string; design: EmailDesign; category: string; created_by: string | null; created_at: string; updated_at: string }
 export type TriggerType = 'contact_created' | 'lead_form' | 'tag_added' | 'stage_changed' | 'opportunity_won' | 'appointment_booked' | 'message_received' | 'manual';
 export interface Step { id: string; type: string; config: Record<string, any>; yes?: Step[]; no?: Step[] }
@@ -85,17 +86,18 @@ export interface Doc {
   status: DocStatus; issue_date: string; due_date: string | null; token: string; accepted_name: string; accepted_at: string | null;
   paid_at: string | null; created_by: string | null; created_at: string; updated_at: string;
 }
+export interface Media { id: string; name: string; folder: string; path: string; url: string; mime: string; size: number; width: number; height: number; created_by: string | null; created_at: string }
 export interface Notification { id: string; user_id: string; text: string; link: string; read: boolean; created_at: string }
 
 export interface Tables {
   profiles: Profile; contacts: Contact; field_defs: FieldDef; notes: Note; activities: Activity;
   pipelines: Pipeline; stages: Stage; opportunities: Opportunity; tasks: Task; settings: Settings;
   calendars: Calendar; appointments: Appointment; messages: Message; email_templates: EmailTemplate;
-  automations: Automation; automation_runs: AutomationRun; documents: Doc; notifications: Notification;
+  automations: Automation; automation_runs: AutomationRun; documents: Doc; notifications: Notification; media: Media;
 }
 export type TableName = keyof Tables;
 export type DB = { [K in TableName]: Tables[K][] };
-export const TABLES: TableName[] = ['profiles', 'settings', 'field_defs', 'pipelines', 'stages', 'contacts', 'opportunities', 'tasks', 'notes', 'activities', 'calendars', 'appointments', 'messages', 'email_templates', 'automations', 'automation_runs', 'documents', 'notifications'];
+export const TABLES: TableName[] = ['profiles', 'settings', 'field_defs', 'pipelines', 'stages', 'contacts', 'opportunities', 'tasks', 'notes', 'activities', 'calendars', 'appointments', 'messages', 'email_templates', 'automations', 'automation_runs', 'documents', 'notifications', 'media'];
 
 export const SERVICES = ['Websites & SEO', 'Mobile & Web Apps', 'CRM & Systems', 'AI & Automation', 'Social & Advertising'];
 export const SOURCES = ['Website form', 'WhatsApp', 'Referral', 'Instagram', 'LinkedIn', 'Upwork', 'Fiverr', 'Cold outreach', 'Manual'];

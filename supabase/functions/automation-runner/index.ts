@@ -3,74 +3,224 @@
 // server/_shared/core.ts
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// src/email/render.ts
-var esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-function richText(s, linkColor) {
-  return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<em>$2</em>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, l, u) => `<a href="${u}" style="color:${linkColor};text-decoration:underline">${l}</a>`).replace(/\n/g, "<br>");
-}
-function fill(s, ctx) {
-  return String(s ?? "").replace(/\{\{\s*([\w.]+)\s*(?:\|\s*([^}]*))?\}\}/g, (_, k, fb) => (ctx[k] ?? "") || (fb ?? "").trim());
-}
-var FONTS = {
-  modern: "'Poppins','Helvetica Neue',Helvetica,Arial,sans-serif",
-  clean: "'Open Sans','Helvetica Neue',Helvetica,Arial,sans-serif",
-  classic: "Georgia,'Times New Roman',serif"
+// src/email/model.ts
+var id = () => crypto.randomUUID();
+var el = (type, props = {}) => ({ id: id(), type, props: { ...ELEMENT_PROPS[type]?.(), ...props } });
+var row = (cells, opts = {}) => ({ id: id(), cols: cells.map(() => 1), py: 8, px: 24, gap: 16, stack: true, ...opts, cells });
+var ELEMENT_PROPS = {
+  heading: () => ({ html: "Your headline here", tag: "h1", size: 28, weight: 700, lh: 1.2, ls: 0, align: "left", pt: 10, pb: 10, pl: 8, pr: 8 }),
+  text: () => ({ html: "Hi {{contact.first_name|there}},<br><br>Write your message here.", size: 16, lh: 1.65, align: "left", pt: 8, pb: 8, pl: 8, pr: 8 }),
+  button: () => ({ label: "Book a call", href: "{{booking.link}}", align: "left", radius: 10, fs: 15, weight: 600, bx: 26, by: 14, full: false, bw: 0, bc: "#16120d", pt: 14, pb: 14, pl: 8, pr: 8 }),
+  image: () => ({ src: "", alt: "", href: "", width: 100, align: "center", radius: 10, pt: 8, pb: 8, pl: 8, pr: 8 }),
+  logo: () => ({ src: "", text: "TAVORYN", dot: true, size: 22, ls: 6, imgw: 150, align: "left", pt: 20, pb: 14, pl: 8, pr: 8 }),
+  divider: () => ({ color: "#e6e0d6", thick: 1, style: "solid", width: 100, align: "center", pt: 14, pb: 14, pl: 8, pr: 8 }),
+  spacer: () => ({ height: 24 }),
+  social: () => ({ items: [{ net: "website", url: "https://tavoryn.com" }, { net: "instagram", url: "" }, { net: "linkedin", url: "" }, { net: "facebook", url: "" }], look: "dark", size: 32, gap: 10, align: "center", pt: 12, pb: 12, pl: 8, pr: 8 }),
+  video: () => ({ src: "", href: "", alt: "Watch the video", width: 100, align: "center", radius: 12, pt: 8, pb: 8, pl: 8, pr: 8 }),
+  list: () => ({ items: ["First benefit", "Second benefit", "Third benefit"], marker: "check", size: 16, lh: 1.6, pt: 6, pb: 6, pl: 8, pr: 8 }),
+  html: () => ({ code: '<p style="margin:0;font-family:Arial,sans-serif">Your own HTML</p>', pt: 8, pb: 8, pl: 8, pr: 8 }),
+  footer: () => ({ html: "TAVORYN \xB7 We Build Digital Possibilities.<br>You are receiving this because you contacted TAVORYN.", unsubscribe: true, size: 12, color: "#8a8378", align: "center", pt: 20, pb: 26, pl: 8, pr: 8 })
 };
-function block(b, d, ctx) {
-  const p = b.props;
-  const f = FONTS[d.font] || FONTS.modern;
-  const t = (s) => fill(s, ctx);
-  const pad = (inner, py = 12) => `<tr><td style="padding:${py}px 32px">${inner}</td></tr>`;
+var SOCIAL_NETS = [
+  { net: "website", label: "Website" },
+  { net: "facebook", label: "Facebook" },
+  { net: "instagram", label: "Instagram" },
+  { net: "linkedin", label: "LinkedIn" },
+  { net: "x", label: "X (Twitter)" },
+  { net: "youtube", label: "YouTube" },
+  { net: "tiktok", label: "TikTok" },
+  { net: "whatsapp", label: "WhatsApp" },
+  { net: "pinterest", label: "Pinterest" },
+  { net: "threads", label: "Threads" },
+  { net: "email", label: "Email" }
+];
+function fromBlock(b) {
+  const p = b.props || {};
+  const mk = (type, props) => ({ id: b.id, type, props: { ...ELEMENT_PROPS[type](), ...props } });
   switch (b.type) {
     case "logo":
-      return pad(`<div style="text-align:${p.align || "left"};font-family:${f};font-size:22px;font-weight:700;letter-spacing:6px;color:${p.color || d.text}">${esc(t(p.text || "TAVORYN"))}<span style="color:${d.accent}">.</span></div>`, 22);
-    case "image": {
-      if (!p.src) return pad(`<div style="border:2px dashed #ccc;padding:30px;text-align:center;font-family:${f};color:#999;font-size:13px">Image: upload or paste a link</div>`);
-      const img = `<img src="${esc(p.src)}" alt="${esc(t(p.alt || ""))}" width="${Math.round(d.width * (p.width || 100) / 100) - (p.full ? 0 : 64)}" style="display:block;width:${p.full ? "100%" : (p.width || 100) + "%"};max-width:100%;height:auto;border:0;border-radius:${p.radius || 0}px;margin:0 auto">`;
-      const inner = p.href ? `<a href="${esc(t(p.href))}" target="_blank">${img}</a>` : img;
-      return p.full ? `<tr><td style="padding:0;line-height:0">${inner}</td></tr>` : pad(inner);
-    }
+      return row([[mk("logo", { text: p.text || "TAVORYN", align: p.align || "left", color: p.color })]]);
     case "heading":
-      return pad(`<h1 style="margin:0;font-family:${f};font-size:${p.size || 28}px;line-height:1.2;font-weight:700;color:${p.color || d.text};text-align:${p.align || "left"}">${richText(t(p.text || ""), d.accent)}</h1>`, 10);
+      return row([[mk("heading", { html: richText(p.text || ""), size: p.size || 28, align: p.align || "left", color: p.color })]]);
     case "text":
-      return pad(`<div style="font-family:${f};font-size:${p.size || 16}px;line-height:1.65;color:${p.color || d.text};text-align:${p.align || "left"}">${richText(t(p.text || ""), d.accent)}</div>`, 8);
-    case "button": {
-      const bg = p.bg || d.accent, fg = p.color || "#16120d";
-      return pad(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" ${p.full ? 'width="100%"' : ""} align="${p.align || "left"}" style="margin:${p.align === "center" ? "0 auto" : "0"}"><tr><td align="center" bgcolor="${bg}" style="border-radius:${p.radius ?? 10}px;background:${bg}"><a href="${esc(t(p.href || "#"))}" target="_blank" style="display:inline-block;padding:14px 26px;font-family:${f};font-size:15px;font-weight:600;color:${fg};text-decoration:none;border-radius:${p.radius ?? 10}px">${esc(t(p.label || "Click here"))}</a></td></tr></table>`, 16);
-    }
+      return row([[mk("text", { html: richText(p.text || ""), size: p.size || 16, align: p.align || "left", color: p.color })]]);
+    case "button":
+      return row([[mk("button", { label: p.label, href: p.href, align: p.align || "left", bg: p.bg, color: p.color, radius: p.radius ?? 10, full: !!p.full })]]);
+    case "image":
+      return p.full ? row([[mk("image", { src: p.src, alt: p.alt, href: p.href, width: 100, radius: 0, pt: 0, pb: 0, pl: 0, pr: 0 })]], { px: 0, py: 0 }) : row([[mk("image", { src: p.src, alt: p.alt, href: p.href, width: p.width || 100, radius: p.radius || 0 })]]);
     case "divider":
-      return pad(`<div style="border-top:1px solid ${p.color || "#e6e0d6"};font-size:0;line-height:0">&nbsp;</div>`, p.space || 16);
+      return row([[mk("divider", { color: p.color || "#e6e0d6", pt: p.space || 16, pb: p.space || 16 })]]);
     case "spacer":
-      return `<tr><td style="height:${p.height || 24}px;line-height:${p.height || 24}px;font-size:0">&nbsp;</td></tr>`;
-    case "columns": {
-      const cell = (c) => `<td class="ecol" valign="top" width="50%" style="padding:0 8px">${c?.src ? `<img src="${esc(c.src)}" width="100%" style="display:block;width:100%;height:auto;border-radius:8px;margin-bottom:10px">` : ""}<div style="font-family:${f};font-size:17px;font-weight:700;color:${d.text};margin-bottom:6px">${esc(t(c?.title || ""))}</div><div style="font-family:${f};font-size:14px;line-height:1.6;color:${d.text};opacity:.8">${richText(t(c?.text || ""), d.accent)}</div></td>`;
-      return `<tr><td style="padding:12px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${cell(p.left)}${cell(p.right)}</tr></table></td></tr>`;
-    }
-    case "social": {
-      const L = [["website", "Website"], ["instagram", "Instagram"], ["linkedin", "LinkedIn"], ["facebook", "Facebook"], ["x", "X"], ["whatsapp", "WhatsApp"]].filter(([k]) => p[k]);
-      return pad(`<div style="text-align:${p.align || "center"};font-family:${f};font-size:13px">${L.map(([k, l]) => `<a href="${esc(p[k])}" style="color:${d.accent};text-decoration:none;margin:0 8px;font-weight:600">${l}</a>`).join('<span style="color:#ccc">\xB7</span>')}</div>`);
-    }
+      return row([[mk("spacer", { height: p.height || 24 })]], { py: 0 });
+    case "social":
+      return row([[mk("social", { items: SOCIAL_NETS.map((n) => ({ net: n.net, url: p[n.net] || "" })).filter((i) => i.url), align: p.align || "center" })]]);
     case "footer":
-      return `<tr><td style="padding:22px 32px 30px;font-family:${f};font-size:12px;line-height:1.6;color:#8a8378;text-align:${p.align || "center"}">${richText(t(p.text || ""), "#8a8378")}${p.unsubscribe !== false ? `<br><a href="{{unsubscribe_link}}" style="color:#8a8378;text-decoration:underline">Unsubscribe</a>` : ""}</td></tr>`;
+      return row([[mk("footer", { html: richText(p.text || ""), unsubscribe: p.unsubscribe !== false })]]);
+    case "columns": {
+      const cell = (c) => [
+        ...c?.src ? [el("image", { src: c.src, radius: 8, pl: 0, pr: 0 })] : [],
+        el("heading", { html: richText(c?.title || ""), tag: "h3", size: 17, pl: 0, pr: 0, pt: 4, pb: 4 }),
+        el("text", { html: richText(c?.text || ""), size: 14, pl: 0, pr: 0, pt: 0 })
+      ];
+      return row([cell(p.left), cell(p.right)]);
+    }
+    default:
+      return row([[mk(b.type, p)]]);
+  }
+}
+function normalize(d) {
+  const rows = d.rows && d.rows.length ? d.rows : (d.blocks || []).map(fromBlock);
+  return { link: d.accent, radius: 14, heading_font: d.font, ...d, rows };
+}
+
+// src/email/render.ts
+var esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function richText(s, _linkColor) {
+  return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<em>$2</em>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, l, u) => `<a href="${u}">${l}</a>`).replace(/\n/g, "<br>");
+}
+var TAG = /\{\{\s*([\w.]+)\s*(?:\|\s*([^}]*))?\}\}/g;
+function fill(s, ctx) {
+  return String(s ?? "").replace(TAG, (_, k, fb) => (ctx[k] ?? "") || (fb ?? "").trim());
+}
+function fillHtml(s, ctx) {
+  return String(s ?? "").replace(TAG, (m, k, fb) => k === "unsubscribe_link" && !(k in ctx) ? m : esc((ctx[k] ?? "") || (fb ?? "").trim()));
+}
+function clean(html) {
+  return String(html ?? "").replace(/<\s*(script|style|iframe|object|embed|form|input|textarea|select|meta|link)\b[\s\S]*?(<\/\s*\1\s*>|\/?>)/gi, "").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/(href|src)\s*=\s*(["'])\s*(javascript|vbscript|data:text):[^"']*\2/gi, '$1="#"').replace(/\s(class|id|contenteditable|data-[\w-]+)\s*=\s*("[^"]*"|'[^']*')/gi, "");
+}
+var FONTS = {
+  modern: { label: "Poppins", stack: "'Poppins','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Poppins:wght@400;600;700" },
+  clean: { label: "Open Sans", stack: "'Open Sans','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Open+Sans:wght@400;600;700" },
+  montserrat: { label: "Montserrat", stack: "'Montserrat','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Montserrat:wght@400;600;700;800" },
+  lato: { label: "Lato", stack: "'Lato','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Lato:wght@400;700;900" },
+  roboto: { label: "Roboto", stack: "'Roboto','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Roboto:wght@400;500;700" },
+  playfair: { label: "Playfair Display", stack: "'Playfair Display',Georgia,'Times New Roman',serif", google: "Playfair+Display:wght@500;700" },
+  arial: { label: "Arial", stack: "Arial,Helvetica,sans-serif" },
+  helvetica: { label: "Helvetica", stack: "'Helvetica Neue',Helvetica,Arial,sans-serif" },
+  verdana: { label: "Verdana", stack: "Verdana,Geneva,sans-serif" },
+  trebuchet: { label: "Trebuchet MS", stack: "'Trebuchet MS',Tahoma,sans-serif" },
+  classic: { label: "Georgia", stack: "Georgia,'Times New Roman',serif" },
+  times: { label: "Times New Roman", stack: "'Times New Roman',Times,serif" },
+  courier: { label: "Courier New", stack: "'Courier New',Courier,monospace" }
+};
+var FONT_LABELS = Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v.label]));
+var font = (k) => (FONTS[k || ""] || FONTS.modern).stack;
+var ICON_BASE = "https://donnaveysey25-wq.github.io/tavoryn-app/email-icons";
+var SOCIAL_LABEL = { website: "Website", facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", youtube: "YouTube", tiktok: "TikTok", whatsapp: "WhatsApp", pinterest: "Pinterest", threads: "Threads", email: "Email" };
+var px = (n, d = 0) => `${Number.isFinite(+n) ? +n : d}px`;
+var padOf = (p) => `${px(p.pt)} ${px(p.pr)} ${px(p.pb)} ${px(p.pl)}`;
+var linkify = (html, color) => html.replace(/<a\b(?![^>]*\bstyle=)/gi, `<a style="color:${color};text-decoration:underline" target="_blank"`);
+var lists = (html) => html.replace(/<(ul|ol)\b(?![^>]*\bstyle=)/gi, '<$1 style="margin:0 0 10px;padding-left:22px"').replace(/<p\b(?![^>]*\bstyle=)/gi, '<p style="margin:0 0 12px"');
+function textCss(e, d) {
+  const p = e.props;
+  const isH = e.type === "heading";
+  return `margin:0;font-family:${font(isH ? p.font || d.heading_font || d.font : p.font || d.font)};font-size:${px(p.size, isH ? 28 : 16)};line-height:${p.lh || (isH ? 1.2 : 1.65)};font-weight:${p.weight || (isH ? 700 : 400)};letter-spacing:${px(p.ls)};color:${p.color || d.text};text-align:${p.align || "left"}`;
+}
+function elementHtml(e, d, ctx, w) {
+  const p = e.props || {};
+  const t = (s) => fill(s, ctx);
+  const h = (s) => fillHtml(s, ctx);
+  const link = d.link || d.accent;
+  const al = p.align || "left";
+  switch (e.type) {
+    case "heading": {
+      const tag = ["h1", "h2", "h3"].includes(p.tag) ? p.tag : "h1";
+      return `<${tag} style="${textCss(e, d)}">${linkify(clean(h(p.html || "")), link)}</${tag}>`;
+    }
+    case "text":
+      return `<div style="${textCss(e, d)}">${lists(linkify(clean(h(p.html || "")), link))}</div>`;
+    case "button": {
+      const bg = p.bg || d.accent, fg = p.color || "#16120d", r = px(p.radius ?? 10);
+      const border = p.bw ? `border:${px(p.bw)} solid ${p.bc || fg};` : "";
+      const a = `<a href="${esc(t(p.href || "#"))}" target="_blank" style="display:${p.full ? "block" : "inline-block"};padding:${px(p.by, 14)} ${px(p.bx, 26)};font-family:${font(p.font || d.font)};font-size:${px(p.fs, 15)};font-weight:${p.weight || 600};line-height:1.2;color:${fg};text-decoration:none;border-radius:${r};${border}text-align:center">${esc(t(p.label || "Click here"))}</a>`;
+      return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" ${p.full ? 'width="100%"' : ""} align="${al === "center" ? "center" : al}" style="${al === "center" ? "margin:0 auto" : ""}"><tr><td align="center" bgcolor="${bg}" style="border-radius:${r};background:${bg}">${a}</td></tr></table>`;
+    }
+    case "image":
+    case "video": {
+      if (!p.src) return `<div style="border:2px dashed #cfc8bc;border-radius:10px;padding:34px 12px;text-align:center;font-family:Arial,sans-serif;color:#9a9284;font-size:13px">${e.type === "video" ? "Video: add a thumbnail and the video link" : "Image: choose from your media library or upload"}</div>`;
+      const iw = Math.max(20, Math.round(w * (p.width || 100) / 100));
+      const img = `<img src="${esc(p.src)}" alt="${esc(t(p.alt || ""))}" width="${iw}" class="eimg" style="display:block;width:100%;max-width:${iw}px;height:auto;border:0;outline:none;border-radius:${px(p.radius)};${al === "center" ? "margin:0 auto" : al === "right" ? "margin:0 0 0 auto" : ""}">`;
+      return p.href ? `<a href="${esc(t(p.href))}" target="_blank" style="display:block">${img}</a>` : img;
+    }
+    case "logo": {
+      if (p.src) {
+        const iw = Math.min(w, p.imgw || 150);
+        const img = `<img src="${esc(p.src)}" alt="${esc(p.text || "Logo")}" width="${iw}" style="display:block;width:${iw}px;max-width:100%;height:auto;border:0;${al === "center" ? "margin:0 auto" : al === "right" ? "margin:0 0 0 auto" : ""}">`;
+        return p.href ? `<a href="${esc(t(p.href))}" target="_blank">${img}</a>` : img;
+      }
+      return `<div style="text-align:${al};font-family:${font(d.heading_font || d.font)};font-size:${px(p.size, 22)};font-weight:700;letter-spacing:${px(p.ls, 6)};color:${p.color || d.text}">${esc(t(p.text || "TAVORYN"))}${p.dot !== false ? `<span style="color:${d.accent}">.</span>` : ""}</div>`;
+    }
+    case "divider": {
+      const lw = Math.round(w * (p.width || 100) / 100);
+      return `<table role="presentation" width="${lw}" cellpadding="0" cellspacing="0" border="0" align="${al}" style="width:${p.width || 100}%;${al === "center" ? "margin:0 auto" : ""}"><tr><td style="border-top:${px(p.thick, 1)} ${p.style || "solid"} ${p.color || "#e6e0d6"};font-size:0;line-height:0;height:1px">&nbsp;</td></tr></table>`;
+    }
+    case "spacer":
+      return `<div style="height:${px(p.height, 24)};line-height:${px(p.height, 24)};font-size:0">&nbsp;</div>`;
+    case "social": {
+      const items = (p.items || []).filter((i) => i.url || ctx.__edit);
+      if (!items.length) return `<div style="font-family:Arial,sans-serif;font-size:12px;color:#9a9284;text-align:${al}">Add your social links</div>`;
+      const sz = p.size || 32;
+      const g = Math.round((p.gap ?? 10) / 2);
+      const cells = items.map((i) => `<td style="padding:0 ${g}px"><a href="${esc(i.net === "email" && !/^mailto:/.test(i.url) ? "mailto:" + i.url : t(i.url || "#"))}" target="_blank"><img src="${ICON_BASE}/${p.look || "dark"}/${i.net}.png" width="${sz}" height="${sz}" alt="${SOCIAL_LABEL[i.net] || i.net}" style="display:block;width:${sz}px;height:${sz}px;border:0"></a></td>`).join("");
+      return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="${al}" style="${al === "center" ? "margin:0 auto" : ""}"><tr>${cells}</tr></table>`;
+    }
+    case "list": {
+      const mk = p.marker === "number" ? null : p.marker === "dot" ? "\u2022" : p.marker === "arrow" ? "\u2192" : "\u2713";
+      const rows = (p.items || []).map((it, i) => `<tr><td valign="top" style="width:26px;padding:0 0 8px;font-family:${font(d.font)};font-size:${px(p.size, 16)};line-height:${p.lh || 1.6};font-weight:700;color:${p.mcolor || d.accent}">${mk || i + 1 + "."}</td><td valign="top" style="padding:0 0 8px;font-family:${font(d.font)};font-size:${px(p.size, 16)};line-height:${p.lh || 1.6};color:${p.color || d.text}">${linkify(clean(h(it)), link)}</td></tr>`).join("");
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`;
+    }
+    case "html":
+      return clean(h(p.code || "")).replace(/<\s*(script|iframe)[\s\S]*?>/gi, "");
+    case "footer":
+      return `<div style="font-family:${font(d.font)};font-size:${px(p.size, 12)};line-height:1.6;color:${p.color || "#8a8378"};text-align:${al}">${linkify(clean(h(p.html || "")), p.color || "#8a8378")}${p.unsubscribe !== false ? `<br><a href="{{unsubscribe_link}}" style="color:${p.color || "#8a8378"};text-decoration:underline">Unsubscribe</a>` : ""}</div>`;
     default:
       return "";
   }
 }
+function elementBox(e, d, ctx, colW) {
+  const p = e.props || {};
+  const inner = colW - (+p.pl || 0) - (+p.pr || 0);
+  if (e.type === "spacer") return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td>${elementHtml(e, d, ctx, inner)}</td></tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${p.hideMobile ? ' class="hide-m"' : ""}><tr><td style="padding:${padOf(p)};${p.boxbg ? `background:${p.boxbg};` : ""}${p.boxbg && p.bradius ? `border-radius:${px(p.bradius)};` : ""}">${elementHtml(e, d, ctx, inner)}</td></tr></table>`;
+}
+function colWidths(r, width) {
+  const usable = width - 2 * (r.px ?? 24) - (r.gap ?? 16) * (r.cols.length - 1);
+  const sum = r.cols.reduce((a, b) => a + b, 0) || 1;
+  return r.cols.map((c) => Math.floor(usable * c / sum));
+}
+var rowCss = (r) => `padding:${px(r.py, 8)} ${px(r.px, 24)};${r.bg ? `background-color:${r.bg};` : ""}${r.bgImage ? `background-image:url('${r.bgImage}');background-size:cover;background-position:center;` : ""}${r.radius ? `border-radius:${px(r.radius)};` : ""}`;
+function rowHtml(r, d, ctx) {
+  const W = colWidths(r, d.width);
+  const gap = r.gap ?? 16;
+  const n = r.cols.length;
+  const bgAttr = r.bgImage ? ` background="${esc(r.bgImage)}"` : "";
+  const cell = (els, i) => (els || []).map((e) => elementBox(e, d, ctx, W[i])).join("") || "&nbsp;";
+  const inner = n === 1 ? cell(r.cells[0], 0) : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${r.cols.map((_, i) => `<td class="${r.stack === false ? "ecol-ns" : "ecol"}" width="${W[i]}" valign="${r.valign || "top"}" style="width:${W[i]}px;padding-left:${i ? Math.floor(gap / 2) : 0}px;padding-right:${i < n - 1 ? Math.ceil(gap / 2) : 0}px">${cell(r.cells[i], i)}</td>`).join("")}</tr></table>`;
+  return `<tr${r.hideMobile ? ' class="hide-m"' : ""}><td class="erow"${bgAttr} style="${rowCss(r)}">${inner}</td></tr>`;
+}
 function renderEmail(design, ctx, opts = {}) {
-  const rows = design.blocks.map((b) => block(b, design, ctx)).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><title>${esc(fill(opts.subject || "", ctx))}</title>
-<style>body{margin:0;padding:0}img{border:0;outline:none}a{text-decoration:none}@media (max-width:620px){.wrap{width:100%!important}.ecol{display:block!important;width:100%!important;padding:0 0 18px!important}}</style></head>
-<body style="margin:0;padding:0;background:${design.bg}"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(fill(opts.preheader || "", ctx))}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${design.bg}"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" class="wrap" width="${design.width}" cellpadding="0" cellspacing="0" border="0" style="width:${design.width}px;max-width:100%;background:${design.content_bg};border-radius:14px;overflow:hidden">${rows}</table>
+  const d = normalize(design);
+  const rows = d.rows.map((r) => rowHtml(r, d, ctx)).join("");
+  const used = new Set([d.font, d.heading_font, ...d.rows.flatMap((r) => r.cells.flat().map((e) => e.props?.font))].filter(Boolean));
+  const g = [...used].map((k) => FONTS[k]?.google).filter(Boolean);
+  const fontsLink = g.length ? `<link href="https://fonts.googleapis.com/css2?${g.map((x) => "family=" + x).join("&")}&display=swap" rel="stylesheet">` : "";
+  return `<!doctype html><html lang="en" xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(fill(opts.subject || "", ctx))}</title>${fontsLink}
+<style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}img{border:0;outline:none;-ms-interpolation-mode:bicubic}table{border-collapse:collapse}a{text-decoration:none}h1,h2,h3{margin:0}
+@media (max-width:${d.width + 20}px){.wrap{width:100%!important}.ecol{display:block!important;width:100%!important;padding-left:0!important;padding-right:0!important;padding-bottom:12px!important}.erow{padding-left:16px!important;padding-right:16px!important}.hide-m{display:none!important;max-height:0;overflow:hidden}.eimg{max-width:100%!important}}</style></head>
+<body style="margin:0;padding:0;background:${d.bg}"><div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${esc(fill(opts.preheader || "", ctx))}&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${d.bg}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" class="wrap" width="${d.width}" cellpadding="0" cellspacing="0" border="0" style="width:${d.width}px;max-width:100%;background:${d.content_bg};border-radius:${px(d.radius ?? 14)};overflow:hidden">${rows}</table>
 </td></tr></table></body></html>`;
 }
+var strip = (html) => String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|h\d)>/gi, "\n").replace(/<li[^>]*>/gi, "\u2022 ").replace(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gi, "$2 ($1)").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/\n{3,}/g, "\n\n").trim();
 function toText(design, ctx) {
-  return design.blocks.map((b) => {
-    const p = b.props;
-    if (b.type === "heading" || b.type === "text") return fill(p.text || "", ctx).replace(/\*\*|\*/g, "").replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)");
-    if (b.type === "button") return `${fill(p.label, ctx)}: ${fill(p.href, ctx)}`;
-    if (b.type === "footer") return fill(p.text || "", ctx);
+  const d = normalize(design);
+  return d.rows.flatMap((r) => r.cells.flat()).map((e) => {
+    const p = e.props || {};
+    if (e.type === "heading" || e.type === "text" || e.type === "footer") return strip(fill(p.html || "", ctx));
+    if (e.type === "button") return `${fill(p.label, ctx)}: ${fill(p.href, ctx)}`;
+    if (e.type === "list") return (p.items || []).map((i) => "\u2022 " + strip(fill(i, ctx))).join("\n");
+    if ((e.type === "image" || e.type === "video") && p.href) return `${fill(p.alt || "Link", ctx)}: ${fill(p.href, ctx)}`;
     return "";
   }).filter(Boolean).join("\n\n");
 }
@@ -196,19 +346,19 @@ async function sendTemplate(sb, contact, templateId, opts = {}) {
   const ctx = await mergeCtx(sb, contact, opts.extra);
   const subject = fill(t.subject, ctx);
   const html = renderEmail(t.design, ctx, { subject, preheader: t.preheader });
-  const id = uid();
-  await sb.from("messages").insert({ id, contact_id: contact.id, direction: "out", channel: "email", subject, body: toText(t.design, ctx), html, status: "queued", template_id: t.id, automation_id: opts.automation_id || null, sent_by: opts.sent_by || null, read: true });
-  await deliver(sb, id);
+  const id2 = uid();
+  await sb.from("messages").insert({ id: id2, contact_id: contact.id, direction: "out", channel: "email", subject, body: toText(t.design, ctx), html, status: "queued", template_id: t.id, automation_id: opts.automation_id || null, sent_by: opts.sent_by || null, read: true });
+  await deliver(sb, id2);
   await sb.from("activities").insert({ contact_id: contact.id, type: "email_sent", summary: `Email sent: \u201C${subject}\u201D` });
-  return id;
+  return id2;
 }
 
 // server/automation-runner.ts
 var UNIT_MS = { minutes: 6e4, hours: 36e5, days: 864e5 };
-var findStep = (l, id) => {
+var findStep = (l, id2) => {
   for (const s of l || []) {
-    if (s.id === id) return s;
-    const r = findStep(s.yes, id) || findStep(s.no, id);
+    if (s.id === id2) return s;
+    const r = findStep(s.yes, id2) || findStep(s.no, id2);
     if (r) return r;
   }
   return null;
@@ -399,9 +549,9 @@ async function runStep(sb, a, r, step, log) {
       if (opp) {
         if (opp.stage_id !== c.stage_id) await sb.from("opportunities").update({ pipeline_id: c.pipeline_id, stage_id: c.stage_id, updated_at: now(), stage_changed_at: now() }).eq("id", opp.id);
       } else if (contact) {
-        const id = uid();
-        await sb.from("opportunities").insert({ id, title: `${contact.company || `${contact.first_name} ${contact.last_name}`.trim()}${contact.service ? " \xB7 " + contact.service : ""}`, contact_id: contact.id, pipeline_id: c.pipeline_id, stage_id: c.stage_id, value: 0, status: "open", owner_id: contact.owner_id, service: contact.service, position: -1 });
-        r.opportunity_id = id;
+        const id2 = uid();
+        await sb.from("opportunities").insert({ id: id2, title: `${contact.company || `${contact.first_name} ${contact.last_name}`.trim()}${contact.service ? " \xB7 " + contact.service : ""}`, contact_id: contact.id, pipeline_id: c.pipeline_id, stage_id: c.stage_id, value: 0, status: "open", owner_id: contact.owner_id, service: contact.service, position: -1 });
+        r.opportunity_id = id2;
       }
       log("Opportunity moved");
       break;
