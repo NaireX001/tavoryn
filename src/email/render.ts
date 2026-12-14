@@ -73,7 +73,7 @@ export const FONT_LABELS: Record<string, string> = Object.fromEntries(Object.ent
 const font = (k?: string) => (FONTS[k || ''] || FONTS.modern).stack;
 
 /** hosted icon images (Gmail and Outlook don't show SVG or embedded images) */
-export const ICON_BASE = 'https://donnaveysey25-wq.github.io/tavoryn-app/email-icons';
+export const ICON_BASE = 'https://tavoryn-crm.pages.dev/email-icons';
 export const SOCIAL_LABEL: Record<string, string> = { website: 'Website', facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', x: 'X', youtube: 'YouTube', tiktok: 'TikTok', whatsapp: 'WhatsApp', pinterest: 'Pinterest', threads: 'Threads', email: 'Email' };
 
 type Opts = { width: number; edit?: boolean };

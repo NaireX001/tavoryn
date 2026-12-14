@@ -86,7 +86,7 @@ function fillHtml(s, ctx) {
   return String(s ?? "").replace(TAG, (m, k, fb) => k === "unsubscribe_link" && !(k in ctx) ? m : esc((ctx[k] ?? "") || (fb ?? "").trim()));
 }
 function clean(html) {
-  return String(html ?? "").replace(/<\s*(script|style|iframe|object|embed|form|input|textarea|select|meta|link)\b[\s\S]*?(<\/\s*\1\s*>|\/?>)/gi, "").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/(href|src)\s*=\s*(["'])\s*(javascript|vbscript|data:text):[^"']*\2/gi, '$1="#"').replace(/\s(class|id|contenteditable|data-[\w-]+)\s*=\s*("[^"]*"|'[^']*')/gi, "");
+  return String(html ?? "").replace(/<\s*(script|style|iframe|object|embed|form|textarea|select|noscript|template)\b[\s\S]*?<\/\s*\1\s*>/gi, "").replace(/<\/?\s*(script|style|iframe|object|embed|form|input|textarea|select|meta|link|base|noscript|template)\b[^>]*>/gi, "").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/(href|src)\s*=\s*(["'])\s*(javascript|vbscript|data:text):[^"']*\2/gi, '$1="#"').replace(/\s(class|id|contenteditable|data-[\w-]+)\s*=\s*("[^"]*"|'[^']*')/gi, "");
 }
 var FONTS = {
   modern: { label: "Poppins", stack: "'Poppins','Helvetica Neue',Helvetica,Arial,sans-serif", google: "Poppins:wght@400;600;700" },
@@ -105,7 +105,7 @@ var FONTS = {
 };
 var FONT_LABELS = Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v.label]));
 var font = (k) => (FONTS[k || ""] || FONTS.modern).stack;
-var ICON_BASE = "https://donnaveysey25-wq.github.io/tavoryn-app/email-icons";
+var ICON_BASE = "https://tavoryn-crm.pages.dev/email-icons";
 var SOCIAL_LABEL = { website: "Website", facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", youtube: "YouTube", tiktok: "TikTok", whatsapp: "WhatsApp", pinterest: "Pinterest", threads: "Threads", email: "Email" };
 var px = (n, d = 0) => `${Number.isFinite(+n) ? +n : d}px`;
 var padOf = (p) => `${px(p.pt)} ${px(p.pr)} ${px(p.pb)} ${px(p.pl)}`;
