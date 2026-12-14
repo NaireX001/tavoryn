@@ -100,6 +100,8 @@ function Shell() {
   else if (seg === 'automations') page = <Automations id={path.split('/')[2]} />;
   else if (seg === 'documents') page = <Documents id={path.split('/')[2]} kind={query.get('kind') || 'all'} />;
   else page = <Dashboard />;
+  /* the email designer takes the whole screen, like GHL's builder */
+  if (seg === 'emails' && path.split('/')[2]) return <div className="fullscreen" key={path}>{page}</div>;
   return <div className="shell">
     <aside className={`side${side ? ' open' : ''}`}>
       <a className="brand" href="#/dashboard"><TavorynMark /><div><b>TAVORYN</b><small>CRM</small></div></a>
@@ -122,7 +124,7 @@ function Shell() {
         <GlobalSearch />
         <Bell />
       </header>
-      <main className={`page${seg === 'emails' && path.split('/')[2] ? ' wide editor' : ''}`} key={path}>{page}</main>
+      <main className="page" key={path}>{page}</main>
     </div>
   </div>;
 }

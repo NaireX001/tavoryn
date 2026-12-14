@@ -3,7 +3,7 @@ import {
   LuPlus, LuArrowLeft, LuMonitor, LuSmartphone, LuEye, LuSave, LuSend, LuCopy, LuTrash2, LuUpload, LuSparkles, LuMail, LuScissors, LuX, LuBraces,
   LuUndo2, LuRedo2, LuGripVertical, LuArrowUp, LuArrowDown, LuBold, LuItalic, LuUnderline, LuStrikethrough, LuLink, LuUnlink, LuList, LuListOrdered,
   LuAlignLeft, LuAlignCenter, LuAlignRight, LuBaseline, LuHighlighter, LuRemoveFormatting, LuHeading, LuType, LuMousePointerClick, LuImage, LuBadge,
-  LuMinus, LuMoveVertical, LuShare2, LuVideo, LuListChecks, LuCode, LuFileText, LuLayoutTemplate, LuSlidersHorizontal, LuImages, LuChevronRight, LuEyeOff, LuPlay, LuSettings2,
+  LuMinus, LuMoveVertical, LuShare2, LuVideo, LuListChecks, LuCode, LuFileText, LuLayoutTemplate, LuSlidersHorizontal, LuImages, LuChevronRight, LuEyeOff, LuPlay, LuSettings2, LuPencil,
 } from 'react-icons/lu';
 import { store, useStore, uid, now, can } from '../data/store';
 import { EmailBlock, EmailDesign, EmailRow, EmailTemplate } from '../data/types';
@@ -118,7 +118,9 @@ function Builder({ id }: { id: string }) {
   const dirty = d !== savedRef.d || JSON.stringify(meta) !== JSON.stringify(savedRef.meta);
   const [sel, setSel] = useState<Sel>(null); const [left, setLeft] = useState<'elements' | 'layouts'>('elements');
   const [mode, setMode] = useState<'desktop' | 'mobile'>('desktop');
-  const [modal, setModal] = useState<null | 'preview' | 'import' | 'ai'>(null);
+  const [modal, setModal] = useState<null | 'import' | 'ai'>(null);
+  const [view, setView] = useState<'edit' | 'preview'>('edit');
+  const [pcid, setPcid] = useState('');
   const [picker, setPicker] = useState<null | ((url: string) => void)>(null);
   const [drop, setDrop] = useState<Drop>(null); const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -219,19 +221,25 @@ function Builder({ id }: { id: string }) {
 
   if (!orig || !meta) return <Empty icon={<LuMail />} title="Template not found" action={<a className="btn" href="#/emails">Back to templates</a>} />;
   const W = mode === 'mobile' ? 375 : d.width;
-  const view: D = mode === 'mobile' ? { ...d, width: 375, rows: d.rows.map(r => ({ ...r, px: Math.min(r.px ?? 24, 16) })) } : d;
+  const shown: D = mode === 'mobile' ? { ...d, width: 375, rows: d.rows.map(r => ({ ...r, px: Math.min(r.px ?? 24, 16) })) } : d;
 
   return <div className="ed">
     <div className="ed-top">
-      <button className="btn ghost sm" onClick={leave}><LuArrowLeft /><span className="hide-s">Templates</span></button>
-      <input className="inline ed-name" value={meta.name} onChange={e => setMeta({ ...meta, name: e.target.value })} aria-label="Template name" />
+      <div className="ed-top-l">
+        <button className="btn ghost sm" onClick={leave} title="Back to templates"><LuArrowLeft /><span className="hide-s">Exit</span></button>
+        <span className="ed-div" />
+        <input className="inline ed-name" value={meta.name} onChange={e => setMeta({ ...meta, name: e.target.value })} aria-label="Template name" />
+        {dirty && <span className="ed-unsaved" title="Unsaved changes">Unsaved</span>}
+      </div>
+      <div className="seg ed-view"><button className={view === 'edit' ? 'on' : ''} onClick={() => setView('edit')}><LuPencil />Edit</button><button className={view === 'preview' ? 'on' : ''} onClick={() => { setView('preview'); setSel(null); }}><LuEye />Preview</button></div>
       <div className="row ed-top-r">
-        <div className="seg"><button disabled={!H.canUndo} onClick={H.undo} title="Undo (Ctrl+Z)" aria-label="Undo"><LuUndo2 /></button><button disabled={!H.canRedo} onClick={H.redo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><LuRedo2 /></button></div>
+        {view === 'edit' && <div className="seg"><button disabled={!H.canUndo} onClick={H.undo} title="Undo (Ctrl+Z)" aria-label="Undo"><LuUndo2 /></button><button disabled={!H.canRedo} onClick={H.redo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><LuRedo2 /></button></div>}
         <div className="seg"><button className={mode === 'desktop' ? 'on' : ''} onClick={() => setMode('desktop')} title="Desktop" aria-label="Desktop view"><LuMonitor /></button><button className={mode === 'mobile' ? 'on' : ''} onClick={() => setMode('mobile')} title="Phone" aria-label="Phone view"><LuSmartphone /></button></div>
-        <button className="btn" onClick={() => setModal('preview')}><LuEye /><span className="hide-s">Preview & test</span></button>
+        <button className="btn" onClick={() => sendTest({ ...orig, ...meta, design: d }, pcid)} title="Send a test to your own inbox"><LuSend /><span className="hide-s">Send test</span></button>
         <button className="btn primary" onClick={save} disabled={!dirty}><LuSave />{dirty ? 'Save' : 'Saved'}</button>
       </div>
     </div>
+    {view === 'preview' ? <PreviewPane t={{ ...orig, ...meta, design: d }} mode={mode} cid={pcid} setCid={setPcid} /> :
 
     <div className="ed-body">
       {/* ---------- left: add things ---------- */}
@@ -264,7 +272,7 @@ function Builder({ id }: { id: string }) {
           <label><span>Subject</span><MergeInput value={meta.subject} onChange={v => setMeta({ ...meta, subject: v })} placeholder="e.g. Thanks for reaching out, {{contact.first_name|there}}" /></label>
           <label><span>Preview text</span><MergeInput value={meta.preheader} onChange={v => setMeta({ ...meta, preheader: v })} placeholder="Shown after the subject in the inbox" /></label>
         </div>
-        <Canvas d={view} W={W} mobile={mode === 'mobile'} sel={sel} setSel={setSel} drop={drop} setDrop={setDrop} dragging={dragging} setDragging={setDragging} finishDrop={finishDrop}
+        <Canvas d={shown} W={W} mobile={mode === 'mobile'} sel={sel} setSel={setSel} drop={drop} setDrop={setDrop} dragging={dragging} setDragging={setDragging} finishDrop={finishDrop}
           editing={editing} setEditing={setEditing} updEl={updEl} moveRow={moveRow} moveEl={moveEl} dupSel={dupSel} delSel={delSel} addRow={addRow} addElement={addElement} />
       </section>
 
@@ -281,9 +289,8 @@ function Builder({ id }: { id: string }) {
             : <EmailPanel d={d} set={setDesign} meta={meta} setMeta={setMeta} />}
       </aside>
       {!rightOpen && <button className="ed-open-right btn" onClick={() => setRightOpen(true)}><LuSlidersHorizontal />Settings</button>}
-    </div>
+    </div>}
 
-    {modal === 'preview' && <PreviewModal t={{ ...orig, ...meta, design: d }} onClose={() => setModal(null)} />}
     {modal === 'import' && <ImportDesign onClose={() => setModal(null)} onDone={(rows, replace) => { setRows(r => replace ? rows : [...r, ...rows]); setModal(null); }} />}
     {modal === 'ai' && <AiModal onClose={() => setModal(null)} onDone={r => { H.commit(x => ({ ...x, rows: r.rows })); setMeta({ ...meta, subject: r.subject || meta.subject, preheader: r.preheader || meta.preheader }); setModal(null); }} />}
     {picker && <MediaPicker onClose={() => setPicker(null)} onPick={url => { picker(url); setPicker(null); }} />}
@@ -665,24 +672,29 @@ function MergeInput({ value, onChange, multiline, placeholder }: { value: string
 }
 
 /* ======================= preview & test ======================= */
-function PreviewModal({ t, onClose }: { t: EmailTemplate; onClose: () => void }) {
-  const s = useStore(); const [cid, setCid] = useState(''); const [mode, setMode] = useState<'desktop' | 'mobile'>('desktop'); const to = s.me?.email || '';
+function sendTest(t: EmailTemplate, cid: string) {
+  const s = store; const c = s.db.contacts.find(x => x.id === cid); const ctx = c ? mergeCtx(c) : sampleCtx();
+  if (s.mode === 'demo') return s.toast('Test sends go out once email sending is connected (Resend step)');
+  const html = renderEmail(t.design, ctx, { subject: t.subject, preheader: t.preheader });
+  s.toast(`Sending a test to ${s.me?.email}…`);
+  s.call('send-test-email', { to: s.me?.email, subject: fill(t.subject, ctx), html }).then(() => s.toast(`Test sent to ${s.me?.email}`)).catch(e => s.toast(e.message, 'err'));
+}
+
+function PreviewPane({ t, mode, cid, setCid }: { t: EmailTemplate; mode: 'desktop' | 'mobile'; cid: string; setCid: (v: string) => void }) {
+  const s = useStore();
   const c = s.db.contacts.find(x => x.id === cid);
   const ctx = c ? mergeCtx(c) : sampleCtx();
-  const html = renderEmail(t.design, ctx, { subject: t.subject, preheader: t.preheader });
-  const sendTest = () => {
-    if (s.mode === 'demo') return s.toast('Test sends go out once email sending is connected (Resend step)');
-    s.toast('Sending test…');
-    s.call('send-test-email', { to: s.me?.email, subject: fill(t.subject, ctx), html }).then(() => s.toast(`Test sent to ${s.me?.email}`)).catch(e => s.toast(e.message, 'err'));
-  };
-  return <Modal title="Preview & test" onClose={onClose} wide footer={<><span className="faint" style={{ marginRight: 'auto', fontSize: 12.5 }}>Test goes to {to}</span><button className="btn" onClick={sendTest}><LuSend />Send test to me</button><button className="btn primary" onClick={onClose}>Close</button></>}>
-    <div className="row wrap">
-      <select className="select" style={{ width: 'auto', minWidth: 240 }} value={cid} onChange={e => setCid(e.target.value)}><option value="">Preview with sample data</option>{s.db.contacts.slice(0, 200).map(x => <option key={x.id} value={x.id}>{fullName(x)}{x.company ? ` · ${x.company}` : ''}</option>)}</select>
-      <div className="seg sp"><button className={mode === 'desktop' ? 'on' : ''} onClick={() => setMode('desktop')}><LuMonitor /></button><button className={mode === 'mobile' ? 'on' : ''} onClick={() => setMode('mobile')}><LuSmartphone /></button></div>
+  const html = useMemo(() => renderEmail(t.design, ctx, { subject: t.subject, preheader: t.preheader }), [t.design, t.subject, t.preheader, cid]);
+  return <div className="pv">
+    <div className="pv-bar">
+      <label className="pv-who"><span>Preview as</span><select className="select" value={cid} onChange={e => setCid(e.target.value)}><option value="">Sample contact (Oliver Bennett)</option>{s.db.contacts.slice(0, 300).map(x => <option key={x.id} value={x.id}>{fullName(x)}{x.company ? ` · ${x.company}` : ''}</option>)}</select></label>
+      <div className="pv-inbox"><span className="pv-av">T</span><div><b>{s.settings.sender_name || s.settings.company_name || 'TAVORYN'}</b><span><b>{fill(t.subject, ctx) || '(no subject)'}</b> — {fill(t.preheader, ctx)}</span></div></div>
     </div>
-    <div className="inbox-line"><b>{fill(t.subject, ctx) || '(no subject)'}</b><span className="faint"> — {fill(t.preheader, ctx)}</span></div>
-    <iframe title="Email preview" className="preview-frame" style={{ width: mode === 'mobile' ? 375 : '100%' }} srcDoc={html} sandbox="allow-popups" />
-  </Modal>;
+    <div className={`pv-stage ${mode}`}>
+      {mode === 'mobile' ? <div className="pv-phone"><div className="pv-notch" /><iframe title="Phone preview" srcDoc={html} sandbox="allow-popups allow-popups-to-escape-sandbox" /></div>
+        : <div className="pv-desk"><div className="pv-chrome"><i /><i /><i /><span>{fill(t.subject, ctx) || '(no subject)'}</span></div><iframe title="Desktop preview" srcDoc={html} sandbox="allow-popups allow-popups-to-escape-sandbox" /></div>}
+    </div>
+  </div>;
 }
 
 /* upload a finished design, cut it into strips, and get image rows you can put live text and buttons between */
