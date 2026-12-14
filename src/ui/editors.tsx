@@ -98,7 +98,7 @@ export function OppDrawer({ id, onClose }: { id: string; onClose: () => void }) 
       <label className="field"><span>Owner</span><PeopleSelect value={o.owner_id} onChange={v => upd({ owner_id: v })} /></label>
       <label className="field"><span>Expected close</span><input className="input" type="date" value={o.close_date?.slice(0, 10) || ''} onChange={e => upd({ close_date: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
     </div>
-    <div className="field"><span>Contact</span>{c ? <a className="row card" style={{ padding: 12 }} href={`#/contacts/${c.id}`}><b style={{ fontFamily: 'var(--f-head)' }}>{fullName(c)}</b><span className="muted">{c.company}</span><LuExternalLink className="sp" style={{ width: 15 }} /></a> : <span className="muted">No contact linked</span>}</div>
+    <div className="field"><span>Contact</span>{c ? <a className="row card" style={{ padding: 12 }} href={`/contacts/${c.id}`}><b style={{ fontFamily: 'var(--f-head)' }}>{fullName(c)}</b><span className="muted">{c.company}</span><LuExternalLink className="sp" style={{ width: 15 }} /></a> : <span className="muted">No contact linked</span>}</div>
     <div className="field"><span>Tasks</span>
       {tasks.map(t => <TaskRow key={t.id} t={t} onOpen={() => setOpenTask(t.id)} />)}
       <div><button className="btn sm" onClick={() => setNewTask(true)}><LuPlus />Add task</button></div>

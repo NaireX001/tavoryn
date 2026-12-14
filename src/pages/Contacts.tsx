@@ -160,7 +160,7 @@ export function AddContact({ onClose, onCreated }: { onClose: () => void; onCrea
       {[...s.db.field_defs].sort((a, b) => a.position - b.position).map(d => <label key={d.id} className="field"><span>{d.label}</span><FieldInput def={d} value={c.custom[d.key]} onChange={v => set({ custom: { ...c.custom, [d.key]: v } })} /></label>)}
     </div>
     <div className="field"><span>Tags</span><TagInput tags={c.tags} onChange={t => set({ tags: t })} suggestions={allTags()} /></div>
-    {dupe && <div className="err">A contact with this email already exists: <a href={`#/contacts/${dupe.id}`} onClick={onClose} style={{ textDecoration: 'underline' }}>{fullName(dupe)}</a></div>}
+    {dupe && <div className="err">A contact with this email already exists: <a href={`/contacts/${dupe.id}`} onClick={onClose} style={{ textDecoration: 'underline' }}>{fullName(dupe)}</a></div>}
     <div className="card" style={{ padding: 14, background: 'var(--bg-2)' }}>
       <label className="row" style={{ cursor: 'pointer' }}><input type="checkbox" className="chk" checked={withOpp} onChange={e => setWithOpp(e.target.checked)} /><b style={{ fontFamily: 'var(--f-head)' }}>Also open an opportunity</b></label>
       {withOpp && <div className="grid3" style={{ marginTop: 12 }}>
@@ -263,7 +263,7 @@ export function ContactDetail({ id }: { id: string }) {
   const [note, setNote] = useState(''); const [newOpp, setNewOpp] = useState(false); const [newTask, setNewTask] = useState(false);
   const [openOpp, setOpenOpp] = useState<string | null>(null); const [openTask, setOpenTask] = useState<string | null>(null);
   const [showCustom, setShowCustom] = useState(true);
-  if (!c) return <Empty icon={<LuUsers />} title="Contact not found" text="It may have been deleted." action={<a className="btn" href="#/contacts">Back to contacts</a>} />;
+  if (!c) return <Empty icon={<LuUsers />} title="Contact not found" text="It may have been deleted." action={<a className="btn" href="/contacts">Back to contacts</a>} />;
   const upd = (p: Partial<Contact>) => s.updateSoon('contacts', c.id, { ...p, updated_at: now() });
   const opps = s.db.opportunities.filter(o => o.contact_id === c.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const tasks = s.db.tasks.filter(t => t.contact_id === c.id).sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || (a.due_at || '9').localeCompare(b.due_at || '9'));
@@ -282,7 +282,7 @@ export function ContactDetail({ id }: { id: string }) {
   const won = opps.filter(o => o.status === 'won').reduce((a, o) => a + o.value, 0);
 
   return <>
-    <div className="row rise"><a className="btn ghost sm" href="#/contacts"><LuArrowLeft />Contacts</a>{can('delete') && <button className="btn danger sm sp" onClick={del}><LuTrash2 />Delete</button>}</div>
+    <div className="row rise"><a className="btn ghost sm" href="/contacts"><LuArrowLeft />Contacts</a>{can('delete') && <button className="btn danger sm sp" onClick={del}><LuTrash2 />Delete</button>}</div>
     <div className="cd">
       <div className="cd-side rise">
         <div className="card cd-hero">
@@ -324,7 +324,7 @@ export function ContactDetail({ id }: { id: string }) {
         {s.db.field_defs.length > 0 && <div className="card kv">
           <button className="card-h" style={{ margin: 0, border: 0, background: 'none', padding: 0, cursor: 'pointer', width: '100%' }} onClick={() => setShowCustom(x => !x)}><h3>Custom fields</h3>{showCustom ? <LuChevronDown className="sp" /> : <LuChevronRight className="sp" />}</button>
           {showCustom && [...s.db.field_defs].sort((a, b) => a.position - b.position).map(d => <label key={d.id}><span>{d.label}</span><FieldInput def={d} cls="inline" value={c.custom[d.key]} onChange={v => upd({ custom: { ...c.custom, [d.key]: v } })} /></label>)}
-          {can('manage_fields') && showCustom && <a href="#/settings/fields" className="faint" style={{ fontSize: 12 }}>Manage custom fields →</a>}
+          {can('manage_fields') && showCustom && <a href="/settings/fields" className="faint" style={{ fontSize: 12 }}>Manage custom fields →</a>}
         </div>}
       </div>
 
@@ -353,7 +353,7 @@ export function ContactDetail({ id }: { id: string }) {
             <div><b>{cal?.name || 'Appointment'}</b><div className="meta"><span>{new Date(a.start_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span className={`badge ${APPT_STATUS[a.status].cls}`} style={{ height: 20 }}>{APPT_STATUS[a.status].label}</span></div></div>
             <PersonAvatar id={a.assignee_id} /></div>; }) : <Empty icon={<LuCalendarDays />} title="No appointments" />}
         </div>}
-        {tab === 'docs' && <div className="stack">{docs.length ? docs.map(d => <a key={d.id} href={`#/documents/${d.id}`} className="task" style={{ gridTemplateColumns: '22px minmax(0,1fr) auto' }}>
+        {tab === 'docs' && <div className="stack">{docs.length ? docs.map(d => <a key={d.id} href={`/documents/${d.id}`} className="task" style={{ gridTemplateColumns: '22px minmax(0,1fr) auto' }}>
           {d.kind === 'proposal' ? <LuStickyNote style={{ width: 18, color: 'var(--info)' }} /> : <LuReceipt style={{ width: 18, color: 'var(--accent)' }} />}
           <div><b>{d.number} · {d.title}</b><div className="meta"><span>{docTotalStr(d)}</span><span className={`badge ${DOC_STATUS[d.status].cls}`} style={{ height: 20 }}>{DOC_STATUS[d.status].label}</span><span>{when(d.created_at)}</span></div></div><span /></a>) : <Empty icon={<LuReceipt />} title="No proposals or invoices yet" text="Use the ⋯ menu above to create one." />}</div>}
         {tab === 'tasks' && <div className="stack">
@@ -370,7 +370,7 @@ export function ContactDetail({ id }: { id: string }) {
     {openAppt && <ApptModal id={openAppt} onClose={() => setOpenAppt(null)} />}
     {enrolling && <Modal title={`Add ${c.first_name || 'contact'} to an automation`} onClose={() => setEnrolling(false)}>
       {s.db.automations.length ? <div className="list">{s.db.automations.map(a => <div key={a.id}><div style={{ minWidth: 0 }}><b style={{ fontSize: 13.5, display: 'block' }}>{a.name}</b><span className="faint" style={{ fontSize: 12 }}>{a.active ? 'On' : 'Off'} · {s.db.automation_runs.some(r => r.automation_id === a.id && r.contact_id === c.id && ['running', 'waiting'].includes(r.status)) ? 'already enrolled' : 'not enrolled'}</span></div>
-        <button className="btn sm sp" onClick={() => { fire('manual', { contact_id: c.id, automation_id: a.id }); s.toast('Added to automation'); setEnrolling(false); }}><LuZap />Add</button></div>)}</div> : <Empty icon={<LuZap />} title="No automations yet" action={<a className="btn" href="#/automations">Create one</a>} />}
+        <button className="btn sm sp" onClick={() => { fire('manual', { contact_id: c.id, automation_id: a.id }); s.toast('Added to automation'); setEnrolling(false); }}><LuZap />Add</button></div>)}</div> : <Empty icon={<LuZap />} title="No automations yet" action={<a className="btn" href="/automations">Create one</a>} />}
     </Modal>}
   </>;
 }

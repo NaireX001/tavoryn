@@ -62,9 +62,9 @@ export function mergeCtx(c: Contact | null | undefined, extra: Record<string, an
   if (doc) { ctx['document.link'] = docLink(doc.token); ctx['document.total'] = docTotalStr(doc); }
   return ctx;
 }
-export const appBase = () => location.origin + location.pathname;
-export const bookingLink = (slug: string) => slug ? `${appBase()}#/book/${slug}` : '';
-export const docLink = (token: string) => `${appBase()}#/doc/${token}`;
+export const appBase = () => location.origin + '/';
+export const bookingLink = (slug: string) => slug ? `${appBase()}book/${slug}` : '';
+export const docLink = (token: string) => `${appBase()}doc/${token}`;
 export const docTotals = (d: Doc) => { const sub = d.items.reduce((a, i) => a + i.qty * i.price, 0); const disc = Math.min(d.discount || 0, sub); const tax = (sub - disc) * (d.tax_rate || 0) / 100; return { sub, disc, tax, total: sub - disc + tax }; };
 export const docTotalStr = (d: Doc) => { try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: d.currency || 'GBP' }).format(docTotals(d).total); } catch { return String(docTotals(d).total); } };
 

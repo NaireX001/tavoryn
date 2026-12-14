@@ -78,7 +78,7 @@ function Flow({ id }: { id: string }) {
   const [a, setA] = useState<Automation | null>(() => orig ? { ...structuredClone(orig), steps: init } : null);
   const [edit, setEdit] = useState<string | 'trigger' | null>(null); const [adding, setAdding] = useState<{ list: string; index: number } | null>(null);
   const [dirty, setDirty] = useState(() => !!orig && JSON.stringify(init) !== JSON.stringify(orig.steps)); const [tab, setTab] = useState<'flow' | 'runs'>('flow'); const [enrol, setEnrol] = useState(false);
-  if (!a) return <Empty icon={<LuWorkflow />} title="Automation not found" action={<a className="btn" href="#/automations">Back</a>} />;
+  if (!a) return <Empty icon={<LuWorkflow />} title="Automation not found" action={<a className="btn" href="/automations">Back</a>} />;
   const ok = can('manage_pipelines');
   const upd = (p: Partial<Automation>) => { setA(x => x && ({ ...x, ...p })); setDirty(true); };
   // tree helpers: a "list" key is "root" or "<stepId>:yes|no"
@@ -203,7 +203,7 @@ function StepModal({ st, onClose, onSave }: { st: Step; onClose: () => void; onS
   return <Modal title={meta.label} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => onSave(c)}>Done</button></>}>
     {meta.help && <p className="muted" style={{ margin: 0 }}>{meta.help}</p>}
     {st.type === 'send_email' && <><label className="field"><span>Template</span><select className="select" value={c.template_id || ''} onChange={e => set({ template_id: e.target.value })}><option value="">Choose…</option>{s.db.email_templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-      {c.template_id && <a className="btn sm" style={{ justifySelf: 'start' }} href={`#/emails/${c.template_id}`}>Open template</a>}
+      {c.template_id && <a className="btn sm" style={{ justifySelf: 'start' }} href={`/emails/${c.template_id}`}>Open template</a>}
       <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>Skipped automatically for contacts marked Do not contact or without an email.</p></>}
     {st.type === 'wait' && <div className="field"><span>Wait for</span><Dur /></div>}
     {st.type === 'wait_reply' && <><label className="field"><span>Wait for a reply from</span><select className="select" value={c.who} onChange={e => set({ who: e.target.value })}><option value="contact">The contact (they reply to us)</option><option value="team">Our team (we reply to them)</option></select></label><div className="field"><span>Give up after</span><Dur /></div>
@@ -255,7 +255,7 @@ function Runs({ runs }: { runs: AutomationRun[] }) {
       {(r.status === 'waiting' || r.status === 'running') && <div className="row">
         {r.status === 'waiting' && <button className="btn sm" onClick={() => tick(r.id)}><LuSkipForward />Skip the wait (test)</button>}
         <button className="btn sm danger" onClick={() => s.update('automation_runs', r.id, { status: 'stopped', log: [...r.log, { at: now(), text: `Stopped by ${s.me?.full_name}`, kind: 'err' }] })}><LuCircleStop />Stop</button>
-        {c && <a className="btn sm ghost sp" href={`#/contacts/${c.id}`}>Open contact</a>}
+        {c && <a className="btn sm ghost sp" href={`/contacts/${c.id}`}>Open contact</a>}
       </div>}
     </div>}
   </div>; })}</div>;

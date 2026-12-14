@@ -6,14 +6,20 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b0a09">
 <title>TAVORYN CRM</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>/* one address only: old hosts and old #/ links move to app.tavoryn.org/... */
+(function(){var h=location.hostname,home='app.tavoryn.org',local=/^(localhost|127\.0\.0\.1)$/.test(h);
+var path=location.pathname,hash=location.hash;if(hash.indexOf('#/')===0){path=hash.slice(1);hash='';}
+if(!local&&h!==home){location.replace('https://'+home+(path.indexOf('/tavoryn-app')===0?path.slice(12)||'/':path)+location.search+hash);return;}
+if(path!==location.pathname)history.replaceState(null,'',path+location.search);})();</script>
+
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Open+Sans:wght@400;500;600&family=Gelasio:ital@1&display=swap">
-<link rel="stylesheet" href="app.css">
-<script src="config.js"></script>
+<link rel="stylesheet" href="/app.css">
+<script src="/config.js"></script>
 </head>
 <body>
 <div id="root"></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="/app.js"></script>
 </body>
 </html>

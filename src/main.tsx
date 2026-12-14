@@ -58,7 +58,7 @@ function GlobalSearch() {
     <input ref={ref} value={q} placeholder="Search contacts, deals, tasks…" aria-label="Search" onChange={e => { setQ(e.target.value); setOpen(true); setI(0); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
       onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setI(x => Math.min(x + 1, res.length - 1)); } if (e.key === 'ArrowUp') { e.preventDefault(); setI(x => Math.max(x - 1, 0)); } if (e.key === 'Enter' && res[i]) pick(res[i].to); if (e.key === 'Escape') ref.current?.blur(); }} />
     <kbd>Ctrl K</kbd>
-    {open && q && <div className="sres">{res.length ? res.map((r, k) => <a key={r.to + k} className={k === i ? 'on' : ''} href={'#' + r.to} onMouseDown={e => { e.preventDefault(); pick(r.to); }}><div style={{ minWidth: 0 }}><b style={{ display: 'block', fontFamily: 'var(--f-head)', fontSize: 13 }}>{r.label}</b><span className="muted" style={{ fontSize: 12 }}>{r.sub}</span></div><small>{r.kind}</small></a>) : <div style={{ padding: 14 }} className="muted">No matches for “{q}”</div>}</div>}
+    {open && q && <div className="sres">{res.length ? res.map((r, k) => <a key={r.to + k} className={k === i ? 'on' : ''} href={r.to} onMouseDown={e => { e.preventDefault(); pick(r.to); }}><div style={{ minWidth: 0 }}><b style={{ display: 'block', fontFamily: 'var(--f-head)', fontSize: 13 }}>{r.label}</b><span className="muted" style={{ fontSize: 12 }}>{r.sub}</span></div><small>{r.kind}</small></a>) : <div style={{ padding: 14 }} className="muted">No matches for “{q}”</div>}</div>}
   </div>;
 }
 
@@ -73,8 +73,8 @@ function Bell() {
       <div className="row" style={{ padding: '4px 4px 10px' }}><div className="seg"><button className={tab === 'alerts' ? 'on' : ''} onClick={() => setTab('alerts')}>Alerts{unread ? ` · ${unread}` : ''}</button><button className={tab === 'tasks' ? 'on' : ''} onClick={() => setTab('tasks')}>Due soon · {due.length}</button></div>
         {tab === 'alerts' && unread > 0 && <button className="btn ghost sm sp" onClick={() => notes.filter(n => !n.read).forEach(n => s.update('notifications', n.id, { read: true }))}>Mark all read</button>}</div>
       <div style={{ maxHeight: 380, overflow: 'auto' }}>
-      {tab === 'alerts' ? (notes.length ? notes.map(n => <a key={n.id} href={'#' + n.link} onClick={() => { if (!n.read) s.update('notifications', n.id, { read: true }); close(); }} style={{ display: 'grid', gap: 2, opacity: n.read ? .6 : 1 }}><b style={{ fontSize: 13, fontWeight: n.read ? 500 : 600 }}>{!n.read && <span className="dot" style={{ display: 'inline-block', background: 'var(--accent)', marginRight: 6 }} />}{n.text}</b><span className="faint" style={{ fontSize: 11.5 }}>{dateStr(n.created_at, true)}</span></a>) : <p className="muted" style={{ padding: 8, margin: 0 }}>No alerts yet. Automations and bookings will ping you here.</p>)
-        : (due.length ? due.slice(0, 10).map(t => <a key={t.id} href={`#/tasks?t=${t.id}`} onClick={close} style={{ display: 'grid', gap: 2 }}><b style={{ fontSize: 13 }}>{t.title}</b><span style={{ fontSize: 12 }} className={new Date(t.due_at!) < new Date() ? 'overdue' : 'muted'}>{new Date(t.due_at!) < new Date() ? 'Overdue · ' : ''}{dateStr(t.due_at, true)}</span></a>) : <p className="muted" style={{ padding: 8, margin: 0 }}>Nothing due in the next 24 hours.</p>)}
+      {tab === 'alerts' ? (notes.length ? notes.map(n => <a key={n.id} href={n.link} onClick={() => { if (!n.read) s.update('notifications', n.id, { read: true }); close(); }} style={{ display: 'grid', gap: 2, opacity: n.read ? .6 : 1 }}><b style={{ fontSize: 13, fontWeight: n.read ? 500 : 600 }}>{!n.read && <span className="dot" style={{ display: 'inline-block', background: 'var(--accent)', marginRight: 6 }} />}{n.text}</b><span className="faint" style={{ fontSize: 11.5 }}>{dateStr(n.created_at, true)}</span></a>) : <p className="muted" style={{ padding: 8, margin: 0 }}>No alerts yet. Automations and bookings will ping you here.</p>)
+        : (due.length ? due.slice(0, 10).map(t => <a key={t.id} href={`/tasks?t=${t.id}`} onClick={close} style={{ display: 'grid', gap: 2 }}><b style={{ fontSize: 13 }}>{t.title}</b><span style={{ fontSize: 12 }} className={new Date(t.due_at!) < new Date() ? 'overdue' : 'muted'}>{new Date(t.due_at!) < new Date() ? 'Overdue · ' : ''}{dateStr(t.due_at, true)}</span></a>) : <p className="muted" style={{ padding: 8, margin: 0 }}>Nothing due in the next 24 hours.</p>)}
       </div>
     </div>}
   </Menu>;
@@ -104,15 +104,15 @@ function Shell() {
   if (seg === 'emails' && path.split('/')[2]) return <div className="fullscreen" key={path}>{page}</div>;
   return <div className="shell">
     <aside className={`side${side ? ' open' : ''}`}>
-      <a className="brand" href="#/dashboard"><TavorynMark /><div><b>TAVORYN</b><small>CRM</small></div></a>
+      <a className="brand" href="/dashboard"><TavorynMark /><div><b>TAVORYN</b><small>CRM</small></div></a>
       <nav className="nav">
-        {NAV.map(n => <a key={n.to} href={'#' + n.to} className={seg === n.to.slice(1) ? 'on' : ''}>{n.icon}{n.label}{n.to === '/tasks' && myOpen > 0 && <span className="count">{myOpen}</span>}</a>)}
+        {NAV.map(n => <a key={n.to} href={n.to} className={seg === n.to.slice(1) ? 'on' : ''}>{n.icon}{n.label}{n.to === '/tasks' && myOpen > 0 && <span className="count">{myOpen}</span>}</a>)}
         <div className="nav-lab">Engage</div>
-        {NAV2.map(n => <a key={n.to} href={'#' + n.to} className={seg === n.to.slice(1) ? 'on' : ''}>{n.icon}{n.label}{n.to === '/conversations' && unreadMsgs > 0 && <span className="count">{unreadMsgs}</span>}</a>)}
+        {NAV2.map(n => <a key={n.to} href={n.to} className={seg === n.to.slice(1) ? 'on' : ''}>{n.icon}{n.label}{n.to === '/conversations' && unreadMsgs > 0 && <span className="count">{unreadMsgs}</span>}</a>)}
       </nav>
       <div className="side-foot">
         {s.mode === 'demo' && <div className="demo-pill"><b>Demo mode.</b> Sample data saved in this browser only. Connect Supabase to go live. <button className="btn ghost sm" style={{ marginTop: 6, paddingLeft: 0 }} onClick={() => s.resetDemo()}><LuRefreshCw />Reset demo data</button></div>}
-        {s.me && <a href="#/settings" className={`me${seg === 'settings' ? ' on' : ''}`} title="Settings" aria-label="Settings"><Avatar name={s.me.full_name} color={s.me.color} size={34} /><div><b>{s.me.full_name}</b><span>{s.me.title || s.me.role}</span></div>
+        {s.me && <a href="/settings" className={`me${seg === 'settings' ? ' on' : ''}`} title="Settings" aria-label="Settings"><Avatar name={s.me.full_name} color={s.me.color} size={34} /><div><b>{s.me.full_name}</b><span>{s.me.title || s.me.role}</span></div>
           <LuSettings className="me-cog" /></a>}
       </div>
     </aside>

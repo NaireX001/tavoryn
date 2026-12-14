@@ -12,7 +12,7 @@ export function Settings({ tab }: { tab: string }) {
   return <>
     <div className="ph rise"><div><h2>Settings</h2><p>Your profile, the team, custom fields and workspace.</p></div></div>
     <div className="set">
-      <nav className="set-nav">{TABS.map(([k, l]) => <a key={k} href={`#/settings/${k}`} className={tab === k ? 'on' : ''}>{l}</a>)}<button className="set-out" onClick={() => store.signOut()}><LuLogOut />Sign out</button></nav>
+      <nav className="set-nav">{TABS.map(([k, l]) => <a key={k} href={`/settings/${k}`} className={tab === k ? 'on' : ''}>{l}</a>)}<button className="set-out" onClick={() => store.signOut()}><LuLogOut />Sign out</button></nav>
       <div className="stack rise" style={{ gap: 16 }}>
         {tab === 'profile' && <Profile />}
         {tab === 'team' && <Team />}

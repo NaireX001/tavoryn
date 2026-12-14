@@ -105,7 +105,7 @@ var FONTS = {
 };
 var FONT_LABELS = Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v.label]));
 var font = (k) => (FONTS[k || ""] || FONTS.modern).stack;
-var ICON_BASE = "https://tavoryn-crm.pages.dev/email-icons";
+var ICON_BASE = "https://app.tavoryn.org/email-icons";
 var SOCIAL_LABEL = { website: "Website", facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", youtube: "YouTube", tiktok: "TikTok", whatsapp: "WhatsApp", pinterest: "Pinterest", threads: "Threads", email: "Email" };
 var px = (n, d = 0) => `${Number.isFinite(+n) ? +n : d}px`;
 var padOf = (p) => `${px(p.pt)} ${px(p.pr)} ${px(p.pb)} ${px(p.pl)}`;

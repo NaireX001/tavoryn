@@ -32,8 +32,8 @@ export const MERGE_TAGS: { tag: string; label: string; sample: string }[] = [
   { tag: 'appointment.date', label: 'Appointment date', sample: 'Thursday 12 March' },
   { tag: 'appointment.time', label: 'Appointment time', sample: '10:30' },
   { tag: 'appointment.link', label: 'Meeting link', sample: 'https://meet.google.com/abc-defg-hij' },
-  { tag: 'booking.link', label: 'Booking page link', sample: 'https://app.tavoryn.com/#/book/discovery-call' },
-  { tag: 'document.link', label: 'Proposal / invoice link', sample: 'https://app.tavoryn.com/#/doc/abc123' },
+  { tag: 'booking.link', label: 'Booking page link', sample: 'https://app.tavoryn.org/book/discovery-call' },
+  { tag: 'document.link', label: 'Proposal / invoice link', sample: 'https://app.tavoryn.org/doc/abc123' },
   { tag: 'document.total', label: 'Proposal / invoice total', sample: '£2,400' },
 ];
 export type MergeCtx = Record<string, string>;
@@ -73,7 +73,7 @@ export const FONT_LABELS: Record<string, string> = Object.fromEntries(Object.ent
 const font = (k?: string) => (FONTS[k || ''] || FONTS.modern).stack;
 
 /** hosted icon images (Gmail and Outlook don't show SVG or embedded images) */
-export const ICON_BASE = 'https://tavoryn-crm.pages.dev/email-icons';
+export const ICON_BASE = 'https://app.tavoryn.org/email-icons';
 export const SOCIAL_LABEL: Record<string, string> = { website: 'Website', facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', x: 'X', youtube: 'YouTube', tiktok: 'TikTok', whatsapp: 'WhatsApp', pinterest: 'Pinterest', threads: 'Threads', email: 'Email' };
 
 type Opts = { width: number; edit?: boolean };

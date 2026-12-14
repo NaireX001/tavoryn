@@ -30,7 +30,7 @@ export function Conversations({ cid }: { cid: string | null }) {
           <input className="input" placeholder="Search conversations…" value={q} onChange={e => setQ(e.target.value)} />
           <div className="seg">{(['all', 'unread', 'mine'] as const).map(k => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{k === 'mine' ? 'My contacts' : k[0].toUpperCase() + k.slice(1)}</button>)}</div>
         </div>
-        <div className="inbox-scroll">{threads.length ? threads.map(t => <a key={t.c!.id} href={`#/conversations?c=${t.c!.id}`} className={`thread${cid === t.c!.id ? ' on' : ''}${t.unread ? ' unread' : ''}`}>
+        <div className="inbox-scroll">{threads.length ? threads.map(t => <a key={t.c!.id} href={`/conversations?c=${t.c!.id}`} className={`thread${cid === t.c!.id ? ' on' : ''}${t.unread ? ' unread' : ''}`}>
           <Avatar name={fullName(t.c)} size={38} />
           <div style={{ minWidth: 0 }}><div className="row" style={{ gap: 6 }}><b>{fullName(t.c)}</b><span className="faint sp" style={{ fontSize: 11 }}>{when(t.last.created_at)}</span></div>
             <span className="snip">{t.last.direction === 'out' ? 'You: ' : ''}{t.last.subject && t.last.channel === 'email' ? t.last.subject + ' · ' : ''}{t.last.body}</span></div>
@@ -81,8 +81,8 @@ export function Thread({ c, back }: { c: Contact; back?: boolean }) {
   };
   return <div className="thread-wrap">
     <div className="thread-h">
-      {back && <a className="btn ghost sm icon thread-back" href="#/conversations" aria-label="Back"><LuArrowLeft /></a>}
-      <Avatar name={fullName(c)} size={36} /><div style={{ minWidth: 0 }}><a href={`#/contacts/${c.id}`}><b style={{ fontFamily: 'var(--f-head)' }}>{fullName(c)}</b></a><div className="faint" style={{ fontSize: 12 }}>{[c.email, c.phone].filter(Boolean).join(' · ')}</div></div>
+      {back && <a className="btn ghost sm icon thread-back" href="/conversations" aria-label="Back"><LuArrowLeft /></a>}
+      <Avatar name={fullName(c)} size={36} /><div style={{ minWidth: 0 }}><a href={`/contacts/${c.id}`}><b style={{ fontFamily: 'var(--f-head)' }}>{fullName(c)}</b></a><div className="faint" style={{ fontSize: 12 }}>{[c.email, c.phone].filter(Boolean).join(' · ')}</div></div>
       {s.mode === 'demo' && <button className="btn sm sp" onClick={simulateReply} title="Demo only"><LuReply />Simulate a reply</button>}
     </div>
     <div className="thread-b" ref={ref}>

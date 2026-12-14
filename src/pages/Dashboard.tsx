@@ -120,7 +120,7 @@ export function Dashboard() {
         <RevenueChart months={d.months} />
       </div>
       <div className="card rise">
-        <div className="card-h"><h3>{intake?.name || 'Pipeline'} funnel</h3>{intake && <a className="btn ghost sm sp" href={`#/pipelines?p=${intake.id}`}>Open board</a>}</div>
+        <div className="card-h"><h3>{intake?.name || 'Pipeline'} funnel</h3>{intake && <a className="btn ghost sm sp" href={`/pipelines?p=${intake.id}`}>Open board</a>}</div>
         <div className="funnel">{funnel.map(f => <div className="fun-row" key={f.st.id}><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.st.name}</span><div className="fun-bar"><i style={{ width: `${Math.max(f.n / fmax * 100, f.n ? 4 : 0)}%`, background: f.st.color }} /></div><span className="num" style={{ textAlign: 'right', fontSize: 13 }}>{f.n} · <span className="muted">{money(f.v, true)}</span></span></div>)}</div>
       </div>
     </div>
@@ -136,18 +136,18 @@ export function Dashboard() {
       </div>
       <div className="card rise">
         <div className="card-h"><h3>Needs attention</h3><span className="badge warn sp">{d.stale.length}</span></div>
-        {d.stale.length ? <div className="list">{d.stale.slice(0, 5).map(o => <a key={o.id} href={`#/pipelines?p=${o.pipeline_id}&o=${o.id}`}><LuClock style={{ width: 16, color: 'var(--warn)', flex: 'none' }} /><div style={{ minWidth: 0 }}><b style={{ fontSize: 13, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.title}</b><span className="faint" style={{ fontSize: 12 }}>{s.db.stages.find(x => x.id === o.stage_id)?.name} for {Math.floor((Date.now() - +new Date(o.stage_changed_at)) / DAY)} days · {profileName(o.owner_id)}</span></div></a>)}</div> : <Empty icon={<LuClock />} title="Nothing stuck" text="No opportunity has sat in one stage for over 14 days." />}
+        {d.stale.length ? <div className="list">{d.stale.slice(0, 5).map(o => <a key={o.id} href={`/pipelines?p=${o.pipeline_id}&o=${o.id}`}><LuClock style={{ width: 16, color: 'var(--warn)', flex: 'none' }} /><div style={{ minWidth: 0 }}><b style={{ fontSize: 13, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.title}</b><span className="faint" style={{ fontSize: 12 }}>{s.db.stages.find(x => x.id === o.stage_id)?.name} for {Math.floor((Date.now() - +new Date(o.stage_changed_at)) / DAY)} days · {profileName(o.owner_id)}</span></div></a>)}</div> : <Empty icon={<LuClock />} title="Nothing stuck" text="No opportunity has sat in one stage for over 14 days." />}
       </div>
     </div>
 
     <div className="dash">
       <div className="card rise">
-        <div className="card-h"><h3>Your tasks · due soon</h3><a className="btn ghost sm sp" href="#/tasks">All tasks</a></div>
+        <div className="card-h"><h3>Your tasks · due soon</h3><a className="btn ghost sm sp" href="/tasks">All tasks</a></div>
         {myTasks.length ? <div className="stack" style={{ gap: 8 }}>{myTasks.map(t => <TaskRow key={t.id} t={t} onOpen={() => go(`/tasks?t=${t.id}`)} />)}</div> : <Empty icon={<LuSquareCheckBig />} title="You're all caught up" text="Nothing due in the next 24 hours." />}
       </div>
       <div className="card rise">
         <div className="card-h"><h3>Recent activity</h3></div>
-        <div className="list">{feed.map(a => { const c = s.db.contacts.find(x => x.id === a.contact_id); return <a key={a.id} href={c ? `#/contacts/${c.id}` : '#/dashboard'}><LuActivity style={{ width: 16, color: 'var(--accent)', flex: 'none' }} /><div style={{ minWidth: 0 }}><span style={{ fontSize: 13, display: 'block' }}>{a.summary}</span><span className="faint" style={{ fontSize: 12 }}>{c ? fullName(c) + ' · ' : ''}{when(a.created_at)}</span></div></a>; })}</div>
+        <div className="list">{feed.map(a => { const c = s.db.contacts.find(x => x.id === a.contact_id); return <a key={a.id} href={c ? `/contacts/${c.id}` : '/dashboard'}><LuActivity style={{ width: 16, color: 'var(--accent)', flex: 'none' }} /><div style={{ minWidth: 0 }}><span style={{ fontSize: 13, display: 'block' }}>{a.summary}</span><span className="faint" style={{ fontSize: 12 }}>{c ? fullName(c) + ' · ' : ''}{when(a.created_at)}</span></div></a>; })}</div>
       </div>
     </div>
   </>;

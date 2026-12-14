@@ -51,7 +51,7 @@ function TemplateList() {
   return <>
     <div className="ph rise">
       <div><h2>Email templates</h2><p>Drag-and-drop emails with live name fields and buttons. Use them in automations, bookings and one-off sends.</p></div>
-      <div className="actions"><a className="btn" href="#/media"><LuImages />Media library</a><button className="btn primary" onClick={() => setPicking(true)}><LuPlus />New template</button></div>
+      <div className="actions"><a className="btn" href="/media"><LuImages />Media library</a><button className="btn primary" onClick={() => setPicking(true)}><LuPlus />New template</button></div>
     </div>
     {cats.length > 1 && <div className="filters rise"><div className="seg"><button className={!cat ? 'on' : ''} onClick={() => setCat('')}>All</button>{cats.map(c => <button key={c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div></div>}
     {list.length === 0 ? <Empty icon={<LuMail />} title="No templates yet" action={<button className="btn primary" onClick={() => setPicking(true)}><LuPlus />New template</button>} /> :
@@ -219,7 +219,7 @@ function Builder({ id }: { id: string }) {
     }
   };
 
-  if (!orig || !meta) return <Empty icon={<LuMail />} title="Template not found" action={<a className="btn" href="#/emails">Back to templates</a>} />;
+  if (!orig || !meta) return <Empty icon={<LuMail />} title="Template not found" action={<a className="btn" href="/emails">Back to templates</a>} />;
   const W = mode === 'mobile' ? 375 : d.width;
   const shown: D = mode === 'mobile' ? { ...d, width: 375, rows: d.rows.map(r => ({ ...r, px: Math.min(r.px ?? 24, 16) })) } : d;
 

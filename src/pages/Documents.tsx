@@ -65,7 +65,7 @@ function DocList({ kind }: { kind: DocKind | 'all' }) {
 function DocEditor({ id }: { id: string }) {
   const s = useStore(); const confirm = useConfirm(); const d = s.db.documents.find(x => x.id === id);
   const [cq, setCq] = useState(''); const [sending, setSending] = useState(false);
-  if (!d) return <Empty icon={<LuReceipt />} title="Not found" action={<a className="btn" href="#/documents">Back</a>} />;
+  if (!d) return <Empty icon={<LuReceipt />} title="Not found" action={<a className="btn" href="/documents">Back</a>} />;
   const upd = (p: Partial<Doc>) => s.updateSoon('documents', d.id, { ...p, updated_at: now() });
   const locked = ['accepted', 'paid', 'void'].includes(d.status);
   const c = s.db.contacts.find(x => x.id === d.contact_id); const t = docTotals(d);
@@ -81,7 +81,7 @@ function DocEditor({ id }: { id: string }) {
       <button className="btn ghost sm" onClick={() => go('/documents')}><LuArrowLeft />Proposals & invoices</button>
       <b className="num" style={{ fontSize: 18 }}>{d.number}</b><span className={`badge ${isOverdue(d) ? 'bad' : DOC_STATUS[d.status].cls}`}>{isOverdue(d) ? 'Overdue' : DOC_STATUS[d.status].label}</span>
       <div className="row sp wrap" style={{ gap: 8 }}>
-        <a className="btn" href={`#/doc/${d.token}`} target="_blank" rel="noopener"><LuExternalLink />Client view</a>
+        <a className="btn" href={`/doc/${d.token}`} target="_blank" rel="noopener"><LuExternalLink />Client view</a>
         {d.kind === 'proposal' && d.status === 'accepted' && <button className="btn" onClick={toInvoice}><LuArrowRightLeft />Create invoice</button>}
         {d.kind === 'invoice' && !['paid', 'void', 'draft'].includes(d.status) && <button className="btn" style={{ color: 'var(--good)' }} onClick={markPaid}><LuCheck />Mark paid</button>}
         {!locked && <button className="btn primary" onClick={() => setSending(true)} disabled={!c}><LuSend />{d.status === 'draft' ? 'Send' : 'Send again'}</button>}
@@ -98,7 +98,7 @@ function DocEditor({ id }: { id: string }) {
       <div className="card stack">
         <div className="grid2">
           <label className="field"><span>Title</span><input className="input" disabled={locked} value={d.title} onChange={e => upd({ title: e.target.value })} /></label>
-          <div className="field"><span>Client</span>{c ? <div className="row" style={{ height: 40 }}><a href={`#/contacts/${c.id}`}><b>{fullName(c)}</b></a><span className="muted">{c.company}</span>{!locked && <button className="btn ghost sm icon sp" onClick={() => upd({ contact_id: null, opportunity_id: null })} aria-label="Remove client"><LuX /></button>}</div> :
+          <div className="field"><span>Client</span>{c ? <div className="row" style={{ height: 40 }}><a href={`/contacts/${c.id}`}><b>{fullName(c)}</b></a><span className="muted">{c.company}</span>{!locked && <button className="btn ghost sm icon sp" onClick={() => upd({ contact_id: null, opportunity_id: null })} aria-label="Remove client"><LuX /></button>}</div> :
             <div style={{ position: 'relative' }}><input className="input" placeholder="Search contacts…" value={cq} onChange={e => setCq(e.target.value)} />{matches.length > 0 && <div className="pop" style={{ top: 44, left: 0, right: 0 }}>{matches.map(x => <button key={x.id} onClick={() => { upd({ contact_id: x.id }); setCq(''); }}>{fullName(x)} <span className="muted">{x.company}</span></button>)}</div>}</div>}</div>
           <label className="field"><span>Issue date</span><input className="input" type="date" disabled={locked} value={d.issue_date.slice(0, 10)} onChange={e => e.target.value && upd({ issue_date: new Date(e.target.value).toISOString() })} /></label>
           <label className="field"><span>{d.kind === 'proposal' ? 'Valid until' : 'Due date'}</span><input className="input" type="date" disabled={locked} value={d.due_date?.slice(0, 10) || ''} onChange={e => upd({ due_date: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>

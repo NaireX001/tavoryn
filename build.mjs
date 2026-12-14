@@ -11,4 +11,3 @@ await build({
 });
 cpSync('index.html', 'dist/index.html'); cpSync('public', 'dist', { recursive: true });
 cpSync(existsSync('config.js') ? 'config.js' : 'config.example.js', 'dist/config.js');
-writeFileSync('dist/404.html', '<!doctype html><meta http-equiv="refresh" content="0;url=./">');

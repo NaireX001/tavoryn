@@ -178,7 +178,7 @@ class Store {
   }
   async signIn(email: string, pw: string) { await this.adapter.signIn(email, pw); this.status = 'booting'; this.emit(); await this.boot(); }
   needsPassword = /type=(invite|recovery)/.test(location.hash);
-  async setPassword(pw: string) { await this.adapter.updatePassword(pw); this.needsPassword = false; this.emit(); location.hash = '/dashboard'; }
+  async setPassword(pw: string) { await this.adapter.updatePassword(pw); this.needsPassword = false; this.emit(); history.replaceState(null, '', '/dashboard'); dispatchEvent(new PopStateEvent('popstate')); }
   async signOut() { await this.adapter.signOut(); this.me = null; this.status = 'signed-out'; this.emit(); }
   resetDemo() { DemoAdapter.reset(); location.reload(); }
 
