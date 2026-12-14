@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   deploy:
+    # only the CRM repo publishes the CRM; never the TAVORYN website repo
+    if: github.repository == 'donnaveysey25-wq/tavoryn-app'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -31,5 +33,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+          retention-days: 1
       - id: deployment
         uses: actions/deploy-pages@v4
