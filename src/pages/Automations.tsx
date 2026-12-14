@@ -40,6 +40,20 @@ function AutomationList() {
   </>;
 }
 const countSteps = (l: Step[]): number => l.reduce((n, x) => n + 1 + countSteps(x.yes || []) + countSteps(x.no || []), 0);
+/* each If/else path ends on its own: anything placed after a branching step is copied into both paths (same behaviour as before) */
+function splitAfterBranches(l: Step[]): Step[] {
+  const out: Step[] = [];
+  for (let i = 0; i < l.length; i++) {
+    const x = l[i];
+    if (BRANCHING.includes(x.type)) {
+      const rest = l.slice(i + 1);
+      out.push({ ...x, yes: splitAfterBranches([...(x.yes || []), ...rest]), no: splitAfterBranches([...(x.no || []), ...cloneSteps(rest)]) });
+      return out;
+    }
+    out.push(x);
+  }
+  return out;
+}
 const cloneSteps = (l: Step[]): Step[] => l.map(x => ({ ...x, id: uid(), config: { ...x.config }, ...(x.yes ? { yes: cloneSteps(x.yes) } : {}), ...(x.no ? { no: cloneSteps(x.no) } : {}) }));
 
 /* demo helper: pretend someone filled in the website form */
@@ -60,9 +74,10 @@ export async function simulateLead() {
 /* ======================= flow builder ======================= */
 function Flow({ id }: { id: string }) {
   const s = useStore(); const orig = s.db.automations.find(a => a.id === id);
-  const [a, setA] = useState<Automation | null>(orig ? structuredClone(orig) : null);
+  const [init] = useState(() => orig ? splitAfterBranches(structuredClone(orig.steps)) : []);
+  const [a, setA] = useState<Automation | null>(() => orig ? { ...structuredClone(orig), steps: init } : null);
   const [edit, setEdit] = useState<string | 'trigger' | null>(null); const [adding, setAdding] = useState<{ list: string; index: number } | null>(null);
-  const [dirty, setDirty] = useState(false); const [tab, setTab] = useState<'flow' | 'runs'>('flow'); const [enrol, setEnrol] = useState(false);
+  const [dirty, setDirty] = useState(() => !!orig && JSON.stringify(init) !== JSON.stringify(orig.steps)); const [tab, setTab] = useState<'flow' | 'runs'>('flow'); const [enrol, setEnrol] = useState(false);
   if (!a) return <Empty icon={<LuWorkflow />} title="Automation not found" action={<a className="btn" href="#/automations">Back</a>} />;
   const ok = can('manage_pipelines');
   const upd = (p: Partial<Automation>) => { setA(x => x && ({ ...x, ...p })); setDirty(true); };
@@ -70,9 +85,9 @@ function Flow({ id }: { id: string }) {
   const getList = (key: string, steps = a.steps): Step[] => { if (key === 'root') return steps; const [sid, br] = key.split(':'); const f = find(steps, sid); return (f?.[br as 'yes' | 'no']) || []; };
   const find = (l: Step[], sid: string): Step | null => { for (const x of l) { if (x.id === sid) return x; const r = find(x.yes || [], sid) || find(x.no || [], sid); if (r) return r; } return null; };
   const mapTree = (l: Step[], f: (l: Step[], key: string) => Step[], key = 'root'): Step[] => f(l, key).map(x => ({ ...x, ...(x.yes ? { yes: mapTree(x.yes, f, x.id + ':yes') } : {}), ...(x.no ? { no: mapTree(x.no, f, x.id + ':no') } : {}) }));
-  const insertAt = (key: string, index: number, st: Step) => upd({ steps: mapTree(a.steps, (l, k) => k === key ? [...l.slice(0, index), st, ...l.slice(index)] : l) });
+  const insertAt = (key: string, index: number, st: Step) => upd({ steps: mapTree(a.steps, (l, k) => k !== key ? l : BRANCHING.includes(st.type) ? [...l.slice(0, index), { ...st, yes: [...(st.yes || []), ...l.slice(index)] }] : [...l.slice(0, index), st, ...l.slice(index)]) });
   const removeStep = (sid: string) => upd({ steps: mapTree(a.steps, l => l.filter(x => x.id !== sid)) });
-  const moveStep = (key: string, i: number, dir: number) => upd({ steps: mapTree(a.steps, (l, k) => { if (k !== key) return l; const n = [...l]; const j = i + dir; if (j < 0 || j >= n.length) return l; [n[i], n[j]] = [n[j], n[i]]; return n; }) });
+  const moveStep = (key: string, i: number, dir: number) => upd({ steps: mapTree(a.steps, (l, k) => { if (k !== key) return l; const n = [...l]; const j = i + dir; if (j < 0 || j >= n.length || BRANCHING.includes(n[i].type) || BRANCHING.includes(n[j].type)) return l; [n[i], n[j]] = [n[j], n[i]]; return n; }) });
   const setStep = (sid: string, cfg: Record<string, any>) => upd({ steps: mapTree(a.steps, l => l.map(x => x.id === sid ? { ...x, config: { ...x.config, ...cfg } } : x)) });
   const save = async () => { await s.update('automations', a.id, { name: a.name, trigger: a.trigger, steps: a.steps, active: a.active, updated_at: now() }); setDirty(false); s.toast('Automation saved'); };
   const runs = s.db.automation_runs.filter(r => r.automation_id === a.id).sort((x, y) => y.created_at.localeCompare(x.created_at));
@@ -86,12 +101,12 @@ function Flow({ id }: { id: string }) {
         <div style={{ minWidth: 0 }}><b>{STEP_TYPES.find(x => x.type === st.type)?.label}</b><span>{describeStep(st)}</span></div>
         {ok && <div className="fn-tools" onClick={e => e.stopPropagation()}><button onClick={() => moveStep(key, i, -1)} aria-label="Up"><LuChevronUp /></button><button onClick={() => moveStep(key, i, 1)} aria-label="Down"><LuChevronDown /></button><button onClick={() => removeStep(st.id)} aria-label="Delete"><LuTrash2 /></button></div>}
       </div>
-      {BRANCHING.includes(st.type) && <div className="flow-branches">
+      {BRANCHING.includes(st.type) ? <div className="flow-branches">
         <div><span className="br yes">{st.type === 'wait_reply' ? 'Replied' : 'Yes'}</span>{renderList(st.id + ':yes', st.yes || [])}</div>
         <div><span className="br no">{st.type === 'wait_reply' ? 'No reply' : 'No'}</span>{renderList(st.id + ':no', st.no || [])}</div>
-      </div>}
-      <AddBtn onClick={() => ok && setAdding({ list: key, index: i + 1 })} disabled={!ok} />
+      </div> : <AddBtn onClick={() => ok && setAdding({ list: key, index: i + 1 })} disabled={!ok} />}
     </React.Fragment>)}
+    {!BRANCHING.includes(list[list.length - 1]?.type) && <div className="flow-end">End</div>}
   </div>;
 
   return <>
@@ -108,7 +123,6 @@ function Flow({ id }: { id: string }) {
     {tab === 'flow' ? <div className="flow rise">
       <div className="flow-node trigger" onClick={() => ok && setEdit('trigger')}><span className="fn-ic"><LuZap /></span><div><b>When: {TRIGGERS.find(t => t.type === a.trigger.type)?.label}</b><span>{describeTrigger(a.trigger)}</span></div></div>
       {renderList('root', a.steps)}
-      <div className="flow-end">End</div>
       {dirty && <p className="kbd-hint" style={{ textAlign: 'center' }}>You have unsaved changes.</p>}
     </div> : <Runs runs={runs} />}
     {adding && <Modal title="Add a step" onClose={() => setAdding(null)} wide>
