@@ -395,8 +395,8 @@ footer{background:var(--ink);color:var(--muted-d);border-top:1px solid var(--rul
 /* ---------- widgets ---------- */
 .wipe{position:fixed;inset:0;z-index:90;pointer-events:none;visibility:hidden;background:var(--ivory);clip-path:polygon(0 0,100% 0,100% 0,50% 0,0 0)}
 .wipe svg{position:absolute;left:50%;top:50%;width:150px;transform:translate(-50%,-50%)}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:95;transform:translate(-50%,140%);background:var(--gold-hi);color:var(--ink);font:500 14px/1.4 var(--f-head);padding:13px 18px;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.35);transition:transform .5s var(--ease);max-width:calc(100% - 40px)}
-.toast.show{transform:translate(-50%,0)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:95;transform:translate(-50%,calc(100% + 60px));opacity:0;visibility:hidden;background:var(--gold-hi);color:var(--ink);font:500 14px/1.4 var(--f-head);padding:13px 18px;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.35);transition:transform .5s var(--ease),opacity .3s,visibility .3s;max-width:calc(100% - 40px)}
+.toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}.toast:empty{display:none}
 .chat-fab{position:fixed;right:max(20px,calc(env(safe-area-inset-right,0px) + 12px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:70;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;
   background:linear-gradient(140deg,var(--gold-hi),var(--gold) 50%,var(--gold-lo));color:var(--ink);box-shadow:0 14px 34px rgba(0,0,0,.35);display:grid;place-items:center;transform:scale(0);transition:transform .5s var(--ease)}
 .chat-fab.show{transform:scale(1)}
